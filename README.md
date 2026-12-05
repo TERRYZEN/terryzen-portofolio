@@ -1,82 +1,76 @@
-# Terry Sen — Portfolio Website
+<div align="center">
 
-A personal portfolio built with **HTML · CSS · JavaScript**  
-Design: Blue Gradient · White · Glassmorphism · Smooth Animations
+  <h1>✨ Omar Terry Putra — Personal Portfolio</h1>
+  
+  <p>
+    <strong>Web portofolio interaktif yang menampilkan proyek pengembangan perangkat lunak, eksplorasi UI/UX, dan desain kreatif.</strong>
+  </p>
 
----
+  <p>
+    <a href="https://github.com/TERRYZEN/terryzen-portofolio/stargazers">
+      <img src="https://img.shields.io/github/stars/TERRYZEN/terryzen-portofolio?style=for-the-badge&color=00d8ff&logo=github" alt="Stars" />
+    </a>
+    <a href="https://github.com/TERRYZEN/terryzen-portofolio/network/members">
+      <img src="https://img.shields.io/github/forks/TERRYZEN/terryzen-portofolio?style=for-the-badge&color=ff4b4b&logo=github" alt="Forks" />
+    </a>
+    <img src="https://img.shields.io/github/last-commit/TERRYZEN/terryzen-portofolio?style=for-the-badge&color=3fb950&logo=git" alt="Last Commit" />
+  </p>
 
-## 📁 Folder Structure
+  <p>
+    <a href="#-live-demo">Live Demo</a> •
+    <a href="#-fitur-utama">Fitur Utama</a> •
+    <a href="#-tech-stack">Tech Stack</a> •
+    <a href="#-struktur-proyek">Struktur Proyek</a> •
+    <a href="#-cara-menjalankan-lokal">Setup Lokal</a>
+  </p>
 
-```
-TERRY PORTOFOLIO WEB/
-│
-├── index.html          ← Main webpage
-├── style.css           ← All styles (glassmorphism, animations, responsive)
-├── script.js           ← Interactivity (navbar, filter, lightbox, animations)
-│
-└── assets/
-    ├── images/         ← Profile photo (profile.jpg)
-    ├── logos/          ← Software/tool logos
-    ├── projects/       ← Project screenshots or design images
-    └── certificates/   ← Certificate images
-```
-
----
-
-## 🖼️ How to Add Assets
-
-### Profile Photo
-1. Put your photo in `assets/images/`  
-2. Name it `profile.jpg` (or change the filename in `index.html`)  
-3. In `index.html`, find the `about-avatar` section and uncomment the `<img>` tag
-
-### Software Logos
-Place logos in `assets/logos/` with these filenames:
-
-| File name         | Tool            |
-|-------------------|-----------------|
-| `canva.png`       | Canva           |
-| `capcut.png`      | CapCut          |
-| `affinity.png`    | Affinity        |
-| `lightroom.png`   | Adobe Lightroom |
-| `snapseed.png`    | Snapseed        |
-| `picsart.png`     | PicsArt         |
-| `vscode.png`      | VS Code         |
-
-> Supported formats: `.png`, `.jpg`, `.svg`, `.webp`  
-> If a logo file is missing, a fallback icon shows automatically.
-
-### Projects
-1. Add project images to `assets/projects/`
-2. In `index.html`, find the `#projects` section
-3. Copy any `.project-card` block and update:
-   - `src="assets/projects/YOUR-IMAGE.jpg"`
-   - `data-category="design"` → options: `design`, `photo`, `web`, `video`
-   - `<h3>` title, `<p>` description, and `.tag` badges
-
-### Certificates
-1. Add certificate images to `assets/certificates/`
-2. In `index.html`, find the `#album` section
-3. Copy any `.cert-card` block and update:
-   - `src="assets/certificates/YOUR-CERT.jpg"`
-   - `<h4>` title and `<p>` issuer + year
+</div>
 
 ---
 
-## ✏️ Personalizing the Site
+## 🖼️ Preview Tampilan
 
-Search for `✏️` comments in `index.html` and `script.js` for quick-edit spots:
-
-- **Name / Bio** → About section
-- **Education & Work** → Timeline items in About
-- **Social links** → Replace `href="#"` with your real URLs
-- **Email** → Replace `your@email.com` throughout
-- **Skill percentages** → `data-width="90"` on `.skill-bar-fill` elements
+<div align="center">
+  <!-- Ganti link gambar di bawah ini dengan path screenshot website portofolio lo (misal: ./assets/preview.png) -->
+  <img src="https://via.placeholder.com/900x450/0d1117/58a6ff?text=Screenshot+Website+Portofolio+TERRYZEN" alt="Preview Website Portofolio" width="100%" />
+</div>
 
 ---
 
-## 🚀 Opening the Site
+## 🚀 Live Demo
 
-Just double-click `index.html` — no server needed!
+Kunjungi versi langsung dari portofolio ini melalui tautan berikut:  
+👉 **[terryzen-portofolio.vercel.app](https://terryzen-portofolio.vercel.app)** *(Sesuaikan jika memakai URL GitHub Pages atau domain lain)*
 
-Or use VS Code's **Live Server** extension for auto-refresh while editing.
+---
+
+## ✨ Fitur Utama
+
+* **Desain Responsif:** Tampilan menyesuaikan layar desktop, tablet, maupun smartphone dengan mulus.
+* **Animasi Scroll Halus:** Transisi elemen dinamis saat pengguna menggulir halaman (*scroll reveal*).
+* **Modal Detail Proyek:** Kartu proyek interaktif yang menampilkan deskripsi lengkap, teknologi yang digunakan, dan tautan repositori/demo (seperti *DompetGueh*, *Pathz*, dan *CafeOrderingSystem*).
+* **Performa Ringan:** Dibangun dengan *Vanilla JavaScript* tanpa beban *framework* eksternal yang berat.
+
+---
+
+## 🛠️ Tech Stack
+
+<p align="left">
+  <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5" />
+  <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" />
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
+</p>
+
+---
+
+## 📂 Struktur Proyek
+
+```text
+terryzen-portofolio/
+├── index.html          # Halaman utama portofolio
+├── assets/
+│   ├── css/            # Stylesheet & animasi layout
+│   ├── js/             # Logika interaktif, modal & scroll effects
+│   └── img/            # Aset gambar, ikon proyek, dan avatar
+└── README.md           # Dokumentasi repositori
