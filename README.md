@@ -2,18 +2,10 @@
 
 # ✨ Omar Terry Putra — Personal Portfolio
 
-**Web portofolio interaktif yang menampilkan proyek pengembangan perangkat lunak, eksplorasi UI/UX, dan karya desain kreatif.**
-
 <p>
   <a href="https://terryzen-portofolio.vercel.app" target="_blank">
     <img src="https://img.shields.io/badge/Live_Demo-terryzen--portofolio.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
   </a>
-</p>
-
-<p>
-  <img src="https://img.shields.io/github/stars/TERRYZEN/terryzen-portofolio?style=for-the-badge&color=F59E0B" alt="GitHub Stars" />
-  <img src="https://img.shields.io/github/forks/TERRYZEN/terryzen-portofolio?style=for-the-badge&color=3B82F6" alt="GitHub Forks" />
-  <img src="https://img.shields.io/github/last-commit/TERRYZEN/terryzen-portofolio?style=for-the-badge&color=10B981" alt="Last Commit" />
 </p>
 
 <p>
@@ -66,15 +58,16 @@ Kunjungi versi *live* dari portofolio ini di:
   <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" />
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
   <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
 </p>
 
 **Design & Creative Tools**
 <p>
   <img src="https://img.shields.io/badge/VS_Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white" alt="VS Code" />
-  <img src="https://img.shields.io/badge/Canva-00C4CC?style=for-the-badge&logo=canva&logoColor=white" alt="Canva" />
-  <img src="https://img.shields.io/badge/Affinity-222324?style=for-the-badge&logo=serifaffinity&logoColor=white" alt="Affinity" />
   <img src="https://img.shields.io/badge/Adobe_Lightroom-31A8FF?style=for-the-badge&logo=adobelightroom&logoColor=white" alt="Lightroom" />
-  <img src="https://img.shields.io/badge/CapCut-000000?style=for-the-badge&logo=bytedance&logoColor=white" alt="CapCut" />
+  <img src="https://img.shields.io/badge/CapCut-000000?style=for-the-badge&logo=bytedance&logoColor=white" />
+  <img src="https://custom-icon-badges.demolab.com/badge/Affinity-A7F175?style=for-the-badge&logo=affinitystudio&logoColor=black" />
+  <img src="https://custom-icon-badges.demolab.com/badge/Canva-2563eb.svg?style=for-the-badge&logo=canva&logoColor=white" /></p>
 </p>
 
 ---
