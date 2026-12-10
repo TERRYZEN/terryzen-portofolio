@@ -121,6 +121,16 @@ const revealObserver = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
+// Tahan fade-in gambar (profil, project, sertifikat) sampai selesai dimuat jika lazy-loaded
+document.querySelectorAll('.avatar-img, .project-img-wrap img, .cert-img-wrap img').forEach(img => {
+  if (!img.complete) {
+    img.classList.add('img-loading');
+    const done = () => img.classList.remove('img-loading');
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+  }
+});
+
 
 /* ── 4. PROJECT FILTER ── */
 const filterBtns   = [...document.querySelectorAll('.filter-btn')];
@@ -191,13 +201,12 @@ document.addEventListener('keydown', e => {
 lightboxImg.addEventListener('click', e => e.stopPropagation());
 
 
-/* ── 6. POINTER EFFECTS (orbs parallax + cursor glow) ──
+/* ── 6. POINTER EFFECTS (cursor glow) ──
    One rAF-throttled listener, skips touch devices / reduced motion,
    and writes transform-only changes so no layout is recomputed. */
-const orbs = [...document.querySelectorAll('.orb')];
 const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-if (canHover && !reduceMotion && orbs.length) {
+if (canHover && !reduceMotion) {
   const cursorGlow = document.createElement('div');
   cursorGlow.style.cssText = `
     position: fixed;
@@ -215,15 +224,6 @@ if (canHover && !reduceMotion && orbs.length) {
   let mx = 0, my = 0, pointerTicking = false;
 
   function applyPointerEffects() {
-    const cx = window.innerWidth  / 2;
-    const cy = window.innerHeight / 2;
-    const dx = (mx - cx) / cx;
-    const dy = (my - cy) / cy;
-
-    for (let i = 0; i < orbs.length; i++) {
-      const factor = (i + 1) * 12;
-      orbs[i].style.transform = `translate3d(${dx * factor}px, ${dy * factor}px, 0)`;
-    }
     cursorGlow.style.transform =
       `translate3d(${mx}px, ${my}px, 0) translate(-50%,-50%)`;
 
