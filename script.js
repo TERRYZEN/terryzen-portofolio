@@ -160,12 +160,72 @@ window.addEventListener('resize', () => {
 });
 
 
-/* ── 2. HERO FADE-IN (immediate on load) ── */
+/* ── 2. HERO FADE-IN + TEXT SCRAMBLE (immediate on load) ── */
+function scrambleElement(el, duration = 1200) {
+  if (!el || reduceMotion) return;
+
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const segments = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    const clean = node.nodeValue.replace(/^\s+|\s+$/g, (m) => (m.includes('\n') ? '' : m));
+    if (!clean.trim()) continue;
+    node.nodeValue = clean;
+    segments.push({ node, text: clean });
+  }
+
+  const totalChars = segments.reduce((sum, s) => sum + s.text.length, 0);
+  if (!totalChars) return;
+
+  el.setAttribute('aria-label', segments.map(s => s.text).join(''));
+
+  const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const lower = 'abcdefghijklmnopqrstuvwxyz';
+  const start = performance.now();
+  let lastTick = 0;
+
+  function frame(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    if (progress < 1 && now - lastTick < 35) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastTick = now;
+
+    const resolvedCount = Math.floor(progress * totalChars);
+    let globalIdx = 0;
+
+    for (const seg of segments) {
+      let out = '';
+      for (let i = 0; i < seg.text.length; i++) {
+        const ch = seg.text[i];
+        if (globalIdx < resolvedCount || ch === ' ' || ch === ',') {
+          out += ch;
+        } else {
+          const pool = ch === ch.toUpperCase() && ch !== ch.toLowerCase() ? upper : lower;
+          out += pool[Math.floor(Math.random() * pool.length)];
+        }
+        globalIdx++;
+      }
+      seg.node.nodeValue = out;
+    }
+
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      for (const seg of segments) seg.node.nodeValue = seg.text;
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   const heroEls = document.querySelectorAll('.hero .fade-up');
   heroEls.forEach((el, i) => {
     setTimeout(() => {
       el.classList.add('visible');
+      if (el.classList.contains('hero-title')) scrambleElement(el);
     }, 150 + i * 150);
   });
 });
@@ -176,10 +236,6 @@ const revealObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
       entry.target.classList.add('visible');
-      // Trigger skill bars if inside the element
-      entry.target.querySelectorAll('.skill-bar-fill').forEach(fill => {
-        fill.style.width = fill.dataset.width + '%';
-      });
       revealObserver.unobserve(entry.target);
     }
   });
@@ -201,28 +257,82 @@ document.querySelectorAll('.avatar-img, .project-img-wrap img, .cert-img-wrap im
 });
 
 
-/* ── 4. PROJECT FILTER ── */
-const filterBtns   = [...document.querySelectorAll('.filter-btn')];
-const projectCards = [...document.querySelectorAll('.project-card')];
+/* ── 4. SECTION FILTERS (Projects & Certificate Album) ── */
+function setupFilter(sectionId, cardSelector) {
+  const section = document.getElementById(sectionId);
+  if (!section) return;
 
-filterBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    filterBtns.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+  const btns = [...section.querySelectorAll('.filter-btn')];
+  const cards = [...section.querySelectorAll(cardSelector)];
 
-    const filter = btn.dataset.filter;
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
 
-    projectCards.forEach(card => {
-      const match = filter === 'all' || card.dataset.category === filter;
-      if (match) {
-        card.classList.remove('hidden');
-        card.style.animation = 'filterIn 0.4s cubic-bezier(0.4,0,0.2,1) both';
-      } else {
-        card.classList.add('hidden');
-      }
+      const filter = btn.dataset.filter;
+      cards.forEach(card => {
+        const match = filter === 'all' || card.dataset.category === filter;
+        if (match) {
+          card.classList.remove('hidden');
+          card.style.animation = 'filterIn 0.4s cubic-bezier(0.4,0,0.2,1) both';
+        } else {
+          card.classList.add('hidden');
+        }
+      });
     });
   });
-});
+}
+
+setupFilter('projects', '.project-card');
+
+/* Certificate album: 3 category cards -> open matching certificates */
+const albumCategories = document.getElementById('albumCategories');
+const albumToolbar    = document.getElementById('albumToolbar');
+const albumGrid       = document.getElementById('albumGrid');
+const albumBack       = document.getElementById('albumBack');
+const albumTitle      = document.getElementById('albumActiveTitle');
+
+if (albumCategories && albumToolbar && albumGrid && albumBack && albumTitle) {
+  const catCards  = [...albumCategories.querySelectorAll('.album-cat-card')];
+  const certCards = [...albumGrid.querySelectorAll('.cert-card')];
+
+  // Sync certificate count badge per category automatically
+  catCards.forEach(cat => {
+    const count = certCards.filter(c => c.dataset.category === cat.dataset.category).length;
+    const countEl = cat.querySelector('.album-cat-count');
+    if (countEl) countEl.textContent = `${count} sertifikat`;
+
+    cat.addEventListener('click', () => {
+      const target = cat.dataset.category;
+      const titleEl = cat.querySelector('h3');
+      albumTitle.textContent = titleEl ? titleEl.textContent : '';
+
+      albumCategories.classList.add('hidden');
+      albumToolbar.classList.remove('hidden');
+      albumGrid.classList.remove('hidden');
+
+      certCards.forEach(card => {
+        const match = card.dataset.category === target;
+        card.classList.toggle('hidden', !match);
+        if (match) {
+          card.classList.add('visible');
+          card.style.animation = 'filterIn 0.4s cubic-bezier(0.4,0,0.2,1) both';
+        }
+      });
+    });
+  });
+
+  albumBack.addEventListener('click', () => {
+    albumToolbar.classList.add('hidden');
+    albumGrid.classList.add('hidden');
+    albumCategories.classList.remove('hidden');
+    catCards.forEach(cat => {
+      cat.classList.add('visible');
+      cat.style.animation = 'filterIn 0.4s cubic-bezier(0.4,0,0.2,1) both';
+    });
+  });
+}
 
 // Inject keyframe for filter animation
 const style = document.createElement('style');

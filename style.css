@@ -458,7 +458,6 @@ ul {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  margin-bottom: 1.5rem;
 }
 
 .about-bio {
@@ -467,6 +466,13 @@ ul {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  gap: 0.75rem;
+}
+
+.about-bio-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 0.75rem;
 }
 
@@ -529,7 +535,7 @@ ul {
 .social-chip {
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 30%;
   background: rgba(200, 96, 44, 0.08);
   border: 1px solid rgba(200, 96, 44, 0.2);
   display: flex;
@@ -631,29 +637,52 @@ ul {
 
 /* Tools */
 .tools-section {
-  margin-top: 0.75rem;
+  margin-top: 3rem;
 }
 
 .tools-title {
   text-align: center;
   font-family: var(--font-head);
-  font-size: 1rem;
-  margin-bottom: 1rem;
-  color: rgba(15, 23, 42, 0.7);
+  font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 1.75rem;
+  color: var(--blue-1);
+}
+
+.tools-group {
+  margin-bottom: 1.5rem;
+}
+
+.tools-group:last-child {
+  margin-bottom: 0;
+}
+
+.tools-group-title {
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--blue-3);
+  margin-bottom: 0.75rem;
+  text-align: center;
 }
 
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
   gap: 0.75rem;
 }
 
 .tool-card {
-  padding: 0.85rem 0.6rem;
+  height: 100%;
+  padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.45rem;
   text-align: center;
   cursor: default;
   border-radius: var(--radius-md);
@@ -692,7 +721,6 @@ ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
-  margin-bottom: 1.5rem;
 }
 
 .skill-category {
@@ -745,56 +773,6 @@ ul {
   letter-spacing: 0.03em;
 }
 
-/* Skill bars */
-.skill-bars-wrapper {
-  padding: 1.35rem 1.5rem;
-  max-width: 1000px;
-  margin: 0 auto;
-  border-radius: var(--radius-md);
-}
-
-.bars-title {
-  font-family: var(--font-head);
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin-bottom: 1rem;
-  text-align: center;
-  color: rgba(15, 23, 42, 0.8);
-}
-
-.skill-bar-item {
-  margin-bottom: 0.85rem;
-}
-
-.skill-bar-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  font-weight: 500;
-  margin-bottom: 0.35rem;
-  color: rgba(15, 23, 42, 0.75);
-}
-
-.skill-pct {
-  color: var(--blue-3);
-}
-
-.skill-bar-track {
-  height: 7px;
-  background: rgba(200, 96, 44, 0.1);
-  border-radius: 99px;
-  overflow: hidden;
-}
-
-.skill-bar-fill {
-  height: 100%;
-  width: 0;
-  background: linear-gradient(90deg, var(--blue-3), var(--blue-5));
-  border-radius: 99px;
-  transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 0 10px rgba(217, 123, 69, 0.6);
-}
-
 /* ═══════════════════ PROJECTS ═══════════════════ */
 .filter-tabs {
   display: flex;
@@ -836,7 +814,8 @@ ul {
   transition: transform var(--transition), box-shadow var(--transition), background var(--transition), border-color var(--transition);
 }
 
-.project-card.hidden {
+.project-card.hidden,
+.cert-card.hidden {
   display: none;
 }
 
@@ -898,7 +877,8 @@ ul {
   padding: 1rem 1.25rem 1.25rem;
 }
 
-.project-category {
+.project-category,
+.cert-category {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -930,9 +910,80 @@ ul {
 }
 
 /* ═══════════════════ ALBUM ═══════════════════ */
+.album-categories {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15rem;
+}
+
+.album-categories.hidden,
+.album-toolbar.hidden,
+.album-grid.hidden {
+  display: none;
+}
+
+.album-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1.25rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  width: 100%;
+}
+
+.album-cat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  color: var(--blue-3);
+  background: rgba(200, 96, 44, 0.12);
+  border: 1px solid rgba(200, 96, 44, 0.22);
+  margin-bottom: 1rem;
+}
+
+.album-cat-card h3 {
+  font-family: var(--font-head);
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--blue-1);
+  margin-bottom: 0.25rem;
+}
+
+.album-cat-count {
+  font-size: 0.82rem;
+  color: rgba(15, 23, 42, 0.58);
+  font-weight: 500;
+}
+
+.album-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.album-active-title {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--blue-3);
+}
+
 .album-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 1.15rem;
 }
 
@@ -1432,14 +1483,15 @@ ul {
     gap: 1rem;
   }
 
+  .album-categories,
   .album-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 0.75rem;
   }
 
   .tools-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 0.6rem;
   }
 
   .footer {
@@ -1466,12 +1518,14 @@ ul {
     grid-template-columns: 1fr;
   }
 
+  .album-categories,
   .album-grid {
     grid-template-columns: 1fr;
   }
 
   .tools-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+    gap: 0.5rem;
   }
 
   .hero-cta {
@@ -1593,13 +1647,6 @@ ul {
     padding: 0;
   }
 
-  /* Box "Kemampuan Saya": hilangkan batas 1000px agar penuh kiri-kanan */
-  .skill-bars-wrapper {
-    max-width: none;
-    width: 100%;
-    margin: 0;
-  }
-
   /* Semua grid/box penuh selebar container */
   .about-grid,
   .about-bio,
@@ -1607,6 +1654,7 @@ ul {
   .tools-grid,
   .skills-grid,
   .projects-grid,
+  .album-categories,
   .album-grid,
   .filter-tabs {
     width: 100%;
@@ -1616,8 +1664,49 @@ ul {
   .about-details>.glass-card,
   .skills-grid>.skill-category,
   .projects-grid>.project-card,
+  .album-categories>.album-cat-card,
   .album-grid>.cert-card {
     height: 100%;
+  }
+}
+
+/* Desktop & Landscape: foto profil di kanan, nama + deskripsi + sosial media di kiri */
+@media (min-width: 769px), (orientation: landscape) and (min-width: 560px) {
+  .about-bio {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    gap: 2rem;
+    padding: 2rem 2.25rem;
+  }
+
+  .about-bio-info {
+    flex: 1;
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .about-bio-text {
+    max-width: 62ch;
+  }
+
+  .about-avatar {
+    flex-shrink: 0;
+    width: 140px;
+    height: 140px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 768px) and (min-width: 560px) {
+  .about-bio {
+    gap: 1.25rem;
+    padding: 1.35rem 1.5rem;
+  }
+
+  .about-avatar {
+    width: 112px;
+    height: 112px;
   }
 }
 
@@ -1650,6 +1739,7 @@ ul {
 /* Ikon di dalam box ikut menyala lembut */
 .glass-card .card-icon,
 .glass-card .skill-icon,
+.glass-card .album-cat-icon,
 .glass-card .tool-logo {
   transition:
     transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1660,7 +1750,8 @@ ul {
 }
 
 .glass-card:hover .card-icon,
-.glass-card:hover .skill-icon {
+.glass-card:hover .skill-icon,
+.glass-card:hover .album-cat-icon {
   background: rgba(200, 96, 44, 0.88);
   color: var(--white);
   border-color: rgba(200, 96, 44, 0.88);
@@ -1682,18 +1773,18 @@ ul {
 .glass-card .about-name,
 .glass-card .card-header h3,
 .glass-card .skill-category h3,
+.glass-card .album-cat-card h3,
 .glass-card .project-title,
-.glass-card .cert-info h4,
-.glass-card .bars-title {
+.glass-card .cert-info h4 {
   transition: color 0.35s ease;
 }
 
 .glass-card:hover .about-name,
 .glass-card:hover .card-header h3,
 .glass-card:hover .skill-category h3,
+.glass-card:hover .album-cat-card h3,
 .glass-card:hover .project-title,
-.glass-card:hover .cert-info h4,
-.glass-card:hover .bars-title {
+.glass-card:hover .cert-info h4 {
   color: var(--blue-3);
 }
 
