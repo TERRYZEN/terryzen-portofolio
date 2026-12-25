@@ -21,6 +21,8 @@ navLinks.appendChild(navPill);
 let activeNavId = 'home';
 let hoveredLink = null;
 let lastScrolled = false;
+let lastBackToTop = false;
+let resizeTimer = null;
 
 function moveNavPill(target, instant = false) {
   if (!target || window.innerWidth <= 768) return;
@@ -29,8 +31,11 @@ function moveNavPill(target, instant = false) {
   navPill.style.height = `${target.offsetHeight}px`;
   navPill.style.transform = `translate3d(${target.offsetLeft}px, ${target.offsetTop}px, 0)`;
   if (instant) {
-    navPill.getBoundingClientRect();
-    navPill.style.transition = '';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        navPill.style.transition = '';
+      });
+    });
   }
 }
 
@@ -39,22 +44,55 @@ function syncNavPill(instant = false) {
   moveNavPill(target, instant);
 }
 
-/* Cache section offsets once instead of measuring the layout on every scroll. */
-let sectionTops = [];
-function measureSections() {
-  sectionTops = sections.map(sec => ({ id: sec.id, top: sec.offsetTop }));
-  syncNavPill(true);
+/* Debounced sync for navbar pill indicator */
+function handleResizeSync() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => syncNavPill(true), 120);
 }
-measureSections();
 requestAnimationFrame(() => {
   syncNavPill(true);
   navPill.classList.add('ready');
 });
 window.addEventListener('load', () => {
-  measureSections();
+  syncNavPill(true);
   navPill.classList.add('ready');
 });
-window.addEventListener('resize', measureSections, { passive: true });
+window.addEventListener('resize', handleResizeSync, { passive: true });
+
+/* IntersectionObserver for active nav link (compatible with content-visibility: auto) */
+function setActiveNav(id) {
+  if (!id || id === activeNavId) return;
+  activeNavId = id;
+  let activeEl = null;
+  for (let i = 0; i < allLinks.length; i++) {
+    const isMatch = allLinks[i].getAttribute('href') === `#${id}`;
+    allLinks[i].classList.toggle('active', isMatch);
+    if (isMatch) activeEl = allLinks[i];
+  }
+  if (!hoveredLink && activeEl) moveNavPill(activeEl);
+}
+
+const navObserver = new IntersectionObserver((entries) => {
+  if ((window.scrollY || window.pageYOffset) < 100) {
+    setActiveNav('home');
+    return;
+  }
+  let topMost = null;
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      if (!topMost || entry.boundingClientRect.top < topMost.boundingClientRect.top) {
+        topMost = entry;
+      }
+    }
+  }
+  if (topMost && topMost.target.id) {
+    setActiveNav(topMost.target.id);
+  }
+}, {
+  rootMargin: '-20% 0px -65% 0px',
+  threshold: 0
+});
+sections.forEach(sec => navObserver.observe(sec));
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => syncNavPill(true));
 }
@@ -78,24 +116,6 @@ navLinks.addEventListener('transitionend', (e) => {
   }
 });
 
-function highlightNav() {
-  const y = window.scrollY || window.pageYOffset;
-  let current = 'home';
-  for (let i = 0; i < sectionTops.length; i++) {
-    if (y >= sectionTops[i].top - 120) current = sectionTops[i].id;
-  }
-  if (current === activeNavId) return;
-  activeNavId = current;
-
-  let activeEl = null;
-  for (let i = 0; i < allLinks.length; i++) {
-    const isMatch = allLinks[i].getAttribute('href') === `#${current}`;
-    allLinks[i].classList.toggle('active', isMatch);
-    if (isMatch) activeEl = allLinks[i];
-  }
-  if (!hoveredLink && activeEl) moveNavPill(activeEl);
-}
-
 let scrollTicking = false;
 function onScroll() {
   const y = window.scrollY || window.pageYOffset;
@@ -105,8 +125,14 @@ function onScroll() {
     navbar.classList.toggle('scrolled', isScrolled);
     requestAnimationFrame(() => syncNavPill());
   }
-  backToTop.classList.toggle('visible', y > 300);
-  highlightNav();
+  const showBackToTop = y > 300;
+  if (showBackToTop !== lastBackToTop) {
+    lastBackToTop = showBackToTop;
+    backToTop.classList.toggle('visible', showBackToTop);
+  }
+  if (y < 100 && activeNavId !== 'home') {
+    setActiveNav('home');
+  }
   scrollTicking = false;
 }
 window.addEventListener('scroll', () => {
@@ -395,6 +421,7 @@ if (canHover && !reduceMotion) {
     background: radial-gradient(circle, rgba(200,96,44,0.05) 0%, transparent 70%);
     pointer-events: none;
     z-index: 0;
+    contain: strict;
     transform: translate3d(-9999px, -9999px, 0) translate(-50%,-50%);
     will-change: transform;
   `;
