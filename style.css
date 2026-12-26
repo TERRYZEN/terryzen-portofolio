@@ -134,7 +134,15 @@ ul {
 }
 
 .section-alt {
-  background: rgba(200, 96, 44, 0.02);
+  background: var(--cream);
+}
+
+/* Samakan warna background dari Tentang Saya sampai Album Sertifikat */
+#about,
+#skills,
+#projects,
+#album {
+  background: var(--cream);
 }
 
 .section-header {
@@ -370,6 +378,30 @@ ul {
   justify-content: center;
   text-align: center;
   padding: 5.5rem 1.25rem 2.5rem;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.scanner-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+}
+
+.scanner-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-content {
   position: relative;
   z-index: 1;
 }
@@ -722,6 +754,7 @@ ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
+  perspective: 1100px;
 }
 
 .skill-category {
@@ -1221,20 +1254,88 @@ ul {
   transform: translateY(0);
 }
 
-.delay-1 {
+/* ── MASK RISE (Hero Title) ── */
+.hero-title.mask-rise {
+  opacity: 1;
+  transform: none;
+}
+
+.mask-rise-wrap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.mask-rise-inner {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 110%, 0);
+  transition:
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.5s ease;
+  will-change: transform, opacity;
+}
+
+.hero-title.mask-rise.visible .mask-rise-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* ── CARD FLIP IN (Skills Cards) ── */
+.flip-in {
+  opacity: 0;
+  transform: perspective(1000px) rotateY(-58deg) translate3d(0, 18px, 0) scale(0.95);
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition:
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.5s ease,
+    border-color 0.45s ease,
+    background-color 0.45s ease;
+}
+
+.flip-in.visible {
+  opacity: 1;
+  transform: perspective(1000px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+.flip-in.visible:hover {
+  transform: translateY(-6px) scale(1.015);
+}
+
+/* Delay hanya saat belum tampil, agar efek hover setelah reveal tetap instan */
+.reveal:not(.visible).delay-1,
+.fade-up:not(.visible).delay-1,
+.flip-in:not(.visible).delay-1 {
   transition-delay: 0.1s;
 }
 
-.delay-2 {
+.reveal:not(.visible).delay-2,
+.fade-up:not(.visible).delay-2,
+.flip-in:not(.visible).delay-2 {
   transition-delay: 0.2s;
 }
 
-.delay-3 {
+.reveal:not(.visible).delay-3,
+.fade-up:not(.visible).delay-3,
+.flip-in:not(.visible).delay-3 {
   transition-delay: 0.3s;
 }
 
-.delay-4 {
+.reveal:not(.visible).delay-4,
+.fade-up:not(.visible).delay-4,
+.flip-in:not(.visible).delay-4 {
   transition-delay: 0.4s;
+}
+
+.hero-title.mask-rise.delay-1 .mask-rise-inner {
+  transition-delay: 0.08s;
 }
 
 /* Fade-in ringan saat scroll untuk foto profil, project, dan sertifikat */
@@ -1900,8 +2001,16 @@ ul {
   .navbar,
   .nav-logo,
   .nav-link,
-  .nav-pill {
+  .nav-pill,
+  .mask-rise-inner,
+  .flip-in {
     transition: none !important;
+  }
+
+  .mask-rise-inner,
+  .flip-in {
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   .glass-card:hover,
