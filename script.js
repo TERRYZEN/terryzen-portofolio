@@ -405,45 +405,7 @@ document.addEventListener('keydown', e => {
 lightboxImg.addEventListener('click', e => e.stopPropagation());
 
 
-/* ── 6. POINTER EFFECTS (cursor glow) ──
-   One rAF-throttled listener, skips touch devices / reduced motion,
-   and writes transform-only changes so no layout is recomputed. */
-const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-if (canHover && !reduceMotion) {
-  const cursorGlow = document.createElement('div');
-  cursorGlow.style.cssText = `
-    position: fixed;
-    top: 0; left: 0;
-    width: 300px; height: 300px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(200,96,44,0.05) 0%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-    contain: strict;
-    transform: translate3d(-9999px, -9999px, 0) translate(-50%,-50%);
-    will-change: transform;
-  `;
-  document.body.appendChild(cursorGlow);
-
-  let mx = 0, my = 0, pointerTicking = false;
-
-  function applyPointerEffects() {
-    cursorGlow.style.transform =
-      `translate3d(${mx}px, ${my}px, 0) translate(-50%,-50%)`;
-
-    pointerTicking = false;
-  }
-
-  document.addEventListener('mousemove', e => {
-    mx = e.clientX;
-    my = e.clientY;
-    if (!pointerTicking) {
-      pointerTicking = true;
-      requestAnimationFrame(applyPointerEffects);
-    }
-  }, { passive: true });
-}
+/* ── 6. POINTER EFFECTS removed for lighter scroll & paint performance ── */
 
 
 /* ── 7. HERO SCANNER BACKGROUND (Exact 1:1 WebGL2 port of React Bits Scanner) ── */
@@ -873,6 +835,467 @@ void main() {
     if (visible) wake();
   });
   intersection.observe(container);
+
+  resize();
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════
+   3D ID CARD LANYARD — Physics Rope + Flip + Hover Tilt
+   Zero-dependency Vanilla JS port optimized for 60fps & low CPU:
+   - HiDPI canvas rendering (DPR capped at 2)
+   - Verlet ribbon physics with pointer capture drag
+   - Automatic sleep loop when settled + IntersectionObserver pause
+   - Full keyboard flip & prefers-reduced-motion support
+   ═══════════════════════════════════════════════════════════════ */
+(function initIDCardLanyard() {
+  const root = document.getElementById('idCardLanyard');
+  const stage = document.getElementById('idclStage');
+  const canvas = document.getElementById('idclCanvas');
+  const rail = document.getElementById('idclRail');
+  const card = document.getElementById('idclCard');
+  const flipper = document.getElementById('idclFlipper');
+  const barcodeEl = document.getElementById('idclBarcode');
+  const hint = document.getElementById('idclHint');
+
+  if (!root || !stage || !canvas || !rail || !card || !flipper) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // Build crisp deterministic barcode
+  if (barcodeEl) {
+    barcodeEl.innerHTML = '';
+    for (let i = 0; i < 30; i++) {
+      const bar = document.createElement('span');
+      bar.style.height = ((i * 37) % 100 > 38 ? 100 : 56) + '%';
+      barcodeEl.appendChild(bar);
+    }
+  }
+
+  // Physics constants tuned for compact section-anchored card
+  const NUM_POINTS = 11;
+  const REST_LENGTH = 78;
+  const SEGMENT_LENGTH = REST_LENGTH / (NUM_POINTS - 1);
+  const GRAVITY = 0.52;
+  const FRICTION = 0.965;
+  const CONSTRAINT_ITERATIONS = 6;
+  const TAP_THRESHOLD = 6;
+  const MAX_TILT = 11;
+
+  let width = 348;
+  let height = 575;
+  let dpr = 1;
+  const anchor = { x: 150, y: 8 };
+
+  const points = [];
+  for (let i = 0; i < NUM_POINTS; i++) {
+    const y = anchor.y + i * SEGMENT_LENGTH;
+    points.push({ x: anchor.x, y, oldx: anchor.x, oldy: y, pinned: i === 0 });
+  }
+
+  let dragging = false;
+  let pointerId = null;
+  let flipped = false;
+  let interacted = false;
+  let hovering = false;
+  let visible = false;
+  let raf = 0;
+
+  let downPos = { x: 0, y: 0 };
+  let pointer = { x: anchor.x, y: anchor.y + REST_LENGTH };
+  let lastPointer = { x: pointer.x, y: pointer.y };
+
+  let flipTarget = 0;
+  let flipCurrent = 0;
+  const tiltTarget = { x: 0, y: 0 };
+  const tiltCurrent = { x: 0, y: 0 };
+
+  function markInteracted() {
+    if (!interacted) {
+      interacted = true;
+      if (hint) hint.classList.add('idcl-hint-hidden');
+    }
+  }
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    width = Math.max(260, rect.width || 348);
+    height = Math.max(480, rect.height || 575);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const newAnchorX = width * 0.5;
+    const dx = newAnchorX - anchor.x;
+    anchor.x = newAnchorX;
+    anchor.y = 6;
+
+    for (let i = 0; i < points.length; i++) {
+      points[i].x += dx;
+      points[i].oldx += dx;
+    }
+
+    rail.style.left = anchor.x + 'px';
+    rail.style.top = (anchor.y - 3) + 'px';
+    renderFrame();
+    wake();
+  }
+
+  function getStagePos(e) {
+    const rect = stage.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function clampPoint(p) {
+    const marginX = 20;
+    const minY = anchor.y + 12;
+    const maxY = height - 48;
+    if (p.x < marginX) p.x = marginX;
+    else if (p.x > width - marginX) p.x = width - marginX;
+    if (p.y < minY) p.y = minY;
+    else if (p.y > maxY) p.y = maxY;
+  }
+
+  function stepPhysics() {
+    if (reduceMotion) {
+      for (let i = 1; i < points.length; i++) {
+        points[i].x = anchor.x;
+        points[i].y = anchor.y + i * SEGMENT_LENGTH;
+        points[i].oldx = points[i].x;
+        points[i].oldy = points[i].y;
+      }
+      flipCurrent = flipTarget;
+      tiltCurrent.x = tiltTarget.x;
+      tiltCurrent.y = tiltTarget.y;
+      return false;
+    }
+
+    let energy = 0;
+
+    for (let i = 1; i < points.length; i++) {
+      if (dragging && i === points.length - 1) continue;
+      const p = points[i];
+      const vx = (p.x - p.oldx) * FRICTION;
+      const vy = (p.y - p.oldy) * FRICTION;
+      p.oldx = p.x;
+      p.oldy = p.y;
+      p.x += vx;
+      p.y += vy + GRAVITY;
+      energy += Math.abs(vx) + Math.abs(vy);
+    }
+
+    points[0].x = anchor.x;
+    points[0].y = anchor.y;
+    if (dragging) {
+      const last = points[points.length - 1];
+      last.oldx = lastPointer.x;
+      last.oldy = lastPointer.y;
+      last.x = pointer.x;
+      last.y = pointer.y;
+    }
+
+    for (let iter = 0; iter < CONSTRAINT_ITERATIONS; iter++) {
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+        const diff = (SEGMENT_LENGTH - dist) / dist;
+        const offX = dx * diff * 0.5;
+        const offY = dy * diff * 0.5;
+        const p1Locked = p1.pinned;
+        const p2Locked = dragging && i + 1 === points.length - 1;
+        if (!p1Locked) {
+          p1.x -= offX;
+          p1.y -= offY;
+        }
+        if (!p2Locked) {
+          p2.x += offX;
+          p2.y += offY;
+        }
+      }
+      points[0].x = anchor.x;
+      points[0].y = anchor.y;
+    }
+
+    for (let i = 1; i < points.length; i++) {
+      clampPoint(points[i]);
+    }
+
+    // Smooth flip and 3D tilt interpolation
+    const df = flipTarget - flipCurrent;
+    flipCurrent += df * 0.14;
+    const dtx = tiltTarget.x - tiltCurrent.x;
+    const dty = tiltTarget.y - tiltCurrent.y;
+    tiltCurrent.x += dtx * 0.16;
+    tiltCurrent.y += dty * 0.16;
+
+    const settling = Math.abs(df) + Math.abs(dtx) + Math.abs(dty);
+    return dragging || hovering || energy > 0.08 || settling > 0.06;
+  }
+
+  function drawRope() {
+    ctx.clearRect(0, 0, width, height);
+
+    const path = [{ x: points[0].x, y: points[0].y }];
+    for (let i = 1; i < points.length - 1; i++) {
+      path.push({
+        x: points[i].x,
+        y: points[i].y,
+        cx: (points[i].x + points[i + 1].x) * 0.5,
+        cy: (points[i].y + points[i + 1].y) * 0.5
+      });
+    }
+    const endPt = points[points.length - 1];
+    path.push({ x: endPt.x, y: endPt.y });
+
+    function strokeRibbon(style, lineWidth) {
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let i = 1; i < path.length; i++) {
+        const p = path[i];
+        if (p.cx !== undefined) ctx.quadraticCurveTo(p.x, p.y, p.cx, p.cy);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = style;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    // Drop shadow
+    ctx.save();
+    ctx.translate(2, 4);
+    ctx.globalAlpha = 0.22;
+    strokeRibbon('#0f172a', 15);
+    ctx.restore();
+
+    // Woven dark strap matching warm portfolio theme
+    strokeRibbon('#1c1e23', 15);
+    strokeRibbon('rgba(0,0,0,0.32)', 15.6);
+    strokeRibbon('#23262d', 12.5);
+    strokeRibbon('rgba(255,255,255,0.08)', 2.5);
+
+    // Subtle chevron mark along strap
+    const markIdx = Math.floor(points.length * 0.45);
+    const m = points[markIdx];
+    const mPrev = points[markIdx - 1];
+    const mNext = points[markIdx + 1];
+    const angle = Math.atan2(mNext.y - mPrev.y, mNext.x - mPrev.x) + Math.PI / 2;
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = 'rgba(247,243,236,0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-3.5, 3);
+    ctx.lineTo(0, -3);
+    ctx.lineTo(3.5, 3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawClip() {
+    ctx.save();
+    ctx.translate(anchor.x, anchor.y - 2);
+    const g = ctx.createLinearGradient(-11, -8, 11, 8);
+    g.addColorStop(0, '#eef0f4');
+    g.addColorStop(0.35, '#b2b6bc');
+    g.addColorStop(0.65, '#7c8087');
+    g.addColorStop(1, '#4b4f56');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(-11, -8, 22, 15, 4);
+    } else {
+      ctx.rect(-11, -8, 22, 15);
+    }
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.restore();
+
+    // Small metal clasp ring where strap meets card slot
+    const last = points[points.length - 1];
+    ctx.save();
+    ctx.translate(last.x, last.y);
+    ctx.fillStyle = '#363b45';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d8dce2';
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function positionCard() {
+    const end = points[points.length - 1];
+    const prev = points[points.length - 2];
+    const swingAngle = reduceMotion
+      ? 0
+      : Math.max(-28, Math.min(28, Math.atan2(end.x - prev.x, Math.max(8, end.y - prev.y)) * (180 / Math.PI) * 0.85));
+
+    const cardWidth = card.offsetWidth || 272;
+    const tx = end.x - cardWidth * 0.5;
+    const ty = end.y - 16;
+
+    card.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${swingAngle.toFixed(2)}deg)`;
+    flipper.style.transform =
+      `rotateX(${tiltCurrent.x.toFixed(2)}deg) rotateY(${(flipCurrent + tiltCurrent.y).toFixed(2)}deg)`;
+  }
+
+  function renderFrame() {
+    drawRope();
+    drawClip();
+    positionCard();
+  }
+
+  function tick() {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const keepRunning = stepPhysics();
+    renderFrame();
+    if (keepRunning) {
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function wake() {
+    if (!raf && visible && !document.hidden) {
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function toggleFlip() {
+    flipped = !flipped;
+    flipTarget = flipped ? 180 : 0;
+    card.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+    markInteracted();
+    wake();
+  }
+
+  // Give the card a gentle initial swing when scrolled into view
+  let greeted = false;
+  function gentleGreetSwing() {
+    if (greeted || reduceMotion) return;
+    greeted = true;
+    const last = points[points.length - 1];
+    last.oldx -= 5.2;
+    wake();
+  }
+
+  card.addEventListener('pointerdown', (e) => {
+    // Allow clicking social links on back face without dragging/flipping
+    if (e.target.closest('a')) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+    dragging = true;
+    pointerId = e.pointerId;
+    card.setPointerCapture(e.pointerId);
+    const pos = getStagePos(e);
+    downPos = { x: e.clientX, y: e.clientY };
+    pointer = { x: pos.x, y: pos.y };
+    lastPointer = { x: pos.x, y: pos.y };
+    markInteracted();
+    wake();
+  });
+
+  card.addEventListener('pointermove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+
+    card.style.setProperty('--mx', (rx * 100).toFixed(1) + '%');
+    card.style.setProperty('--my', (ry * 100).toFixed(1) + '%');
+
+    if (dragging && e.pointerId === pointerId) {
+      const pos = getStagePos(e);
+      lastPointer = { x: pointer.x, y: pointer.y };
+      pointer = { x: pos.x, y: pos.y };
+      clampPoint(pointer);
+      wake();
+    } else if (!reduceMotion) {
+      tiltTarget.x = (0.5 - ry) * MAX_TILT * 2;
+      tiltTarget.y = (rx - 0.5) * MAX_TILT * 2 * (flipped ? -1 : 1);
+      wake();
+    }
+  });
+
+  function endDrag(e) {
+    if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+    dragging = false;
+    try {
+      card.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+    pointerId = null;
+
+    const moveDist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    if (moveDist < TAP_THRESHOLD) {
+      toggleFlip();
+    } else {
+      // Carry flick velocity into the lanyard end
+      const last = points[points.length - 1];
+      last.oldx = lastPointer.x;
+      last.oldy = lastPointer.y;
+      wake();
+    }
+  }
+
+  card.addEventListener('pointerup', endDrag);
+  card.addEventListener('pointercancel', endDrag);
+
+  card.addEventListener('pointerenter', () => {
+    hovering = true;
+    card.classList.add('idcl-hovering');
+    wake();
+  });
+
+  card.addEventListener('pointerleave', () => {
+    hovering = false;
+    card.classList.remove('idcl-hovering');
+    tiltTarget.x = 0;
+    tiltTarget.y = 0;
+    wake();
+  });
+
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target.closest('a')) return;
+      e.preventDefault();
+      toggleFlip();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && visible) wake();
+  });
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(stage);
+
+  const io = new IntersectionObserver((entries) => {
+    visible = entries.some((entry) => entry.isIntersecting);
+    if (visible) {
+      resize();
+      gentleGreetSwing();
+      wake();
+    }
+  }, { threshold: 0.08 });
+  io.observe(root);
 
   resize();
 })();
