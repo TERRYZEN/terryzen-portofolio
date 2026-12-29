@@ -243,18 +243,6 @@ ul {
   justify-content: center;
 }
 
-/* ── REVEAL ANIMATIONS ── */
-.reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity var(--transition), transform var(--transition);
-}
-
-.reveal.visible {
-  opacity: 1;
-  transform: none;
-}
-
 .navbar {
   position: fixed;
   top: 1.25rem;
@@ -267,7 +255,6 @@ ul {
   background: rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  will-change: transform;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: var(--radius-xl);
   box-shadow: 0 30px 70px rgba(15, 23, 42, 0.1);
@@ -1174,14 +1161,16 @@ ul {
 .reveal,
 .fade-up {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal.visible,
 .fade-up.visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 /* Hero immediate animation via JS class */
@@ -1220,25 +1209,18 @@ ul {
   will-change: auto;
 }
 
-/* ── CARD FLIP IN (Skills Cards) ── */
+/* ── CARD REVEAL (Skills Cards: halus & ringan) ── */
 .flip-in {
   opacity: 0;
-  transform: perspective(1000px) rotateY(-58deg) translate3d(0, 18px, 0) scale(0.95);
-  transform-origin: center center;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  will-change: transform, opacity;
+  transform: translate3d(0, 24px, 0) scale(0.97);
   transition:
-    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.5s ease,
-    border-color 0.45s ease,
-    background-color 0.45s ease;
+    opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.64s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .flip-in.visible {
   opacity: 1;
-  transform: perspective(1000px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
-  will-change: auto;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .flip-in.visible:hover {
@@ -2591,5 +2573,421 @@ ul {
   .idcl-face::after,
   .idcl-hint {
     transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   3D HANGING PROJECTS ON A ROPE — Connected, Perspective, Infinite
+   Setiap kartu benar-benar tersambung langsung ke kurva tali SVG
+   tanpa celah, tanpa ikon gembok, dengan perspektif 3D & infinite loop.
+   ═══════════════════════════════════════════════════════════════ */
+#projects {
+  overflow-x: clip;
+}
+
+.projects-rope-wrapper {
+  position: relative;
+  margin-top: 0.5rem;
+  padding-bottom: 2.35rem;
+}
+
+/* Viewport with true 3D perspective & soft side edge fades */
+.projects-rope-viewport {
+  position: relative;
+  height: 520px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  perspective: 1200px;
+  perspective-origin: 50% 42%;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 44px, #000 calc(100% - 44px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 44px, #000 calc(100% - 44px), transparent 100%);
+}
+
+.projects-rope-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+/* Curved braided rope sitting right inside the viewport top (exact coordinate match with JS) */
+.projects-rope-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.projects-rope-svg {
+  width: 100%;
+  height: 64px;
+  display: block;
+  overflow: visible;
+}
+
+.rope-shadow {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.14);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.rope-base {
+  fill: none;
+  stroke: #23262d;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+}
+
+.rope-weave {
+  fill: none;
+  stroke: rgba(247, 243, 236, 0.3);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 7;
+  stroke-linecap: round;
+}
+
+.rope-peg {
+  position: absolute;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #525763, #23262d);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  z-index: 4;
+}
+
+.rope-peg-left { left: 2px; }
+.rope-peg-right { right: 2px; }
+
+/* Absolute positioned track so JS can place every card mathematically on the curve */
+.projects-rope-track.projects-grid {
+  position: relative;
+  display: block !important;
+  grid-template-columns: none !important;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  transform-style: preserve-3d;
+}
+
+/* Single hanging pendulum item anchored AT the rope line (0,0 = knot center on rope) */
+.hanging-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 284px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0px;
+  will-change: transform, opacity;
+  z-index: 5;
+}
+
+.hanging-item.hidden {
+  display: none !important;
+}
+
+/* Clean minimal rope knot bead (replaces padlock clip) */
+.rope-knot {
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #d9a85e, #8f5c24 70%, #4d3012);
+  border: 2px solid #23262d;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.35);
+  z-index: 4;
+  flex-shrink: 0;
+}
+
+/* Seamless taut vertical cord connecting directly from the knot into the card eyelet */
+.hanging-string {
+  width: 2.5px;
+  height: var(--cord-h, 30px);
+  background: linear-gradient(90deg, #1b1e24, #404652, #1b1e24);
+  margin-top: -2px;
+  margin-bottom: -10px;
+  border-radius: 99px;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+/* 3D perspective stage for each individual card */
+.hanging-card-pivot {
+  width: 100%;
+  transform-style: preserve-3d;
+  position: relative;
+  z-index: 3;
+}
+
+/* Card styling harmonized with the 3D ID Card Lanyard */
+.projects-rope-track .project-card {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(165deg, #fffdf8, #f2ece1);
+  border: 1px solid rgba(132, 73, 40, 0.14);
+  border-radius: 20px;
+  padding-top: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 22px 42px -14px rgba(15, 23, 42, 0.25),
+    0 8px 18px -8px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transform-style: preserve-3d;
+  transition: border-color 0.22s ease, box-shadow 0.25s ease;
+}
+
+.projects-rope-track .project-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, 0.42), transparent 52%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 3;
+}
+
+.projects-rope-track .project-card:hover {
+  border-color: rgba(176, 119, 34, 0.4);
+  box-shadow:
+    0 28px 50px -14px rgba(15, 23, 42, 0.3),
+    0 10px 22px -8px rgba(176, 119, 34, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+.projects-rope-track .project-card:hover::after {
+  opacity: 1;
+}
+
+/* Dark eyelet slot at top center of each card where cord anchors */
+.hanging-eyelet {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 7px;
+  border-radius: 99px;
+  background: #1b1d24;
+  opacity: 0.86;
+  z-index: 4;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.projects-rope-track .project-img-wrap {
+  margin: 4px 12px 0;
+  border-radius: 12px;
+  height: 168px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.projects-rope-track .project-img-wrap img {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.projects-rope-track .project-info {
+  padding: 0.9rem 1rem 1.1rem;
+}
+
+/* Left / Right navigation arrows */
+.rope-nav {
+  position: absolute;
+  top: 46%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(132, 73, 40, 0.24);
+  background: rgba(255, 253, 248, 0.95);
+  color: var(--blue-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  cursor: pointer;
+  z-index: 40;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.rope-nav:hover:not(:disabled) {
+  background: var(--blue-3);
+  border-color: var(--blue-3);
+  color: #fff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.rope-nav:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.rope-nav-prev { left: -14px; }
+.rope-nav-next { right: -14px; }
+
+/* Hint pill */
+.rope-hint {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.76);
+  color: #f7f3ec;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  opacity: 0.92;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  white-space: nowrap;
+  z-index: 45;
+}
+
+.rope-hint.rope-hint-hidden {
+  opacity: 0;
+  transform: translate(-50%, 4px);
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .projects-rope-viewport {
+    height: 495px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  }
+
+  .hanging-item {
+    width: 256px;
+  }
+
+  .rope-nav {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-rope-track .project-card,
+  .rope-hint {
+    transition: none;
+  }
+}
+
+
+/* ── Depth-of-field clarity & clickable project actions inside rope gallery ── */
+.projects-rope-viewport {
+  height: 555px;
+  perspective: 1050px;
+  perspective-origin: 50% 44%;
+}
+
+.hanging-item {
+  will-change: transform, opacity, filter;
+  transition: filter 0.2s ease;
+}
+
+/* Hovering any recessed card subtly brings it into sharp focus so it's easy to read & click */
+.hanging-item:hover {
+  filter: blur(0px) !important;
+  opacity: 1 !important;
+  z-index: 90 !important;
+}
+
+.projects-rope-track .project-overlay {
+  pointer-events: none;
+  z-index: 6;
+}
+
+.projects-rope-track .project-card:hover .project-overlay,
+.projects-rope-track .project-card:focus-within .project-overlay {
+  pointer-events: auto;
+}
+
+.projects-rope-track .project-overlay .btn {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .projects-rope-viewport {
+    height: 525px;
+  }
+}
+
+
+/* ── Exact rope-lock fix: knot stays 2D-pinned on the SVG curve (zero Y-drift at edges!) ── */
+.projects-rope-viewport {
+  perspective: none !important;
+}
+
+.projects-rope-track.projects-grid {
+  transform-style: flat !important;
+}
+
+.hanging-item {
+  transform-origin: 50% 0px;
+  will-change: transform;
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+.hanging-item .hanging-card-pivot {
+  transform-origin: 50% 0px;
+  will-change: transform, opacity, filter;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+/* Hovering any recessed card sharpens the card itself cleanly without moving the knot */
+.hanging-item:hover .hanging-card-pivot {
+  filter: blur(0px) !important;
+  opacity: 1 !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PERFORMANCE POLISH — Ringan, mulus, bebas scrollbar horizontal
+   ═══════════════════════════════════════════════════════════════ */
+body,
+section {
+  overflow-x: clip;
+}
+
+/* Defer layout/paint of heavy below-the-fold sections until near viewport */
+#skills,
+#album {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 620px;
+}
+
+/* Drop permanent will-change flags on settled cards to save GPU VRAM */
+.hanging-item,
+.hanging-item .hanging-card-pivot {
+  will-change: auto;
+}
+
+/* Instant clean state for reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .fade-up,
+  .flip-in {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
