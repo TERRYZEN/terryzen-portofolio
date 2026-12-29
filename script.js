@@ -272,7 +272,7 @@ const revealObserver = new IntersectionObserver((entries) => {
 document.querySelectorAll('.reveal, .flip-in').forEach(el => revealObserver.observe(el));
 
 // Tahan fade-in gambar (profil, project, sertifikat) sampai selesai dimuat jika lazy-loaded
-document.querySelectorAll('.avatar-img, .project-img-wrap img, .cert-img-wrap img').forEach(img => {
+document.querySelectorAll('.project-img-wrap img, .cert-img-wrap img').forEach(img => {
   if (!img.complete) {
     img.classList.add('img-loading');
     const done = () => img.classList.remove('img-loading');
@@ -305,6 +305,9 @@ function setupFilter(sectionId, cardSelector) {
           card.classList.add('hidden');
         }
       });
+      if (sectionId === 'projects' && typeof window.syncHangingProjects === 'function') {
+        window.syncHangingProjects(filter);
+      }
     });
   });
 }
@@ -1298,4 +1301,403 @@ void main() {
   io.observe(root);
 
   resize();
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   3D HANGING PROJECTS ON A ROPE — Connected, 3D Perspective, Infinite Scroll
+   - Every card's knot & vertical cord ride EXACTLY along the SVG quadratic Bezier rope
+   - True 3D curved perspective (depth Z, rotateY, scale, z-index, opacity)
+   - Seamless infinite modulo horizontal scrolling in both directions
+   - Damped pendulum sway driven by slide velocity + hover 3D tilt
+   - Lightweight auto-sleep rAF loop + IntersectionObserver pause
+   ═══════════════════════════════════════════════════════════════ */
+(function initHangingProjects() {
+  const wrapper = document.getElementById('projectsRopeWrapper');
+  const viewport = document.getElementById('projectsRopeViewport');
+  const track = document.getElementById('projectsGrid');
+  const prevBtn = document.getElementById('ropePrev');
+  const nextBtn = document.getElementById('ropeNext');
+  const hint = document.getElementById('ropeHint');
+
+  if (!wrapper || !viewport || !track) return;
+
+  // Move rope bar directly inside viewport so coordinate systems match pixel-for-pixel
+  const ropeBar = wrapper.querySelector('.projects-rope-bar');
+  if (ropeBar && ropeBar.parentElement !== viewport) {
+    viewport.insertBefore(ropeBar, viewport.firstChild);
+  }
+
+  const allItems = [...track.querySelectorAll('.hanging-item')];
+  if (!allItems.length) return;
+
+  // Exact SVG rope quadratic Bezier curve parameters:
+  // viewBox="0 0 1200 64", path d="M 0 14 Q 600 54 1200 14"
+  const ROPE_Y0 = 14;
+  const ROPE_YCTRL = 54;
+  function getRopeY(x, viewW) {
+    const t = Math.max(0, Math.min(1, x / Math.max(1, viewW)));
+    const inv = 1 - t;
+    return inv * inv * ROPE_Y0 + 2 * inv * t * ROPE_YCTRL + t * t * ROPE_Y0;
+  }
+
+  // Per-item pendulum state
+  const states = allItems.map((el, i) => ({
+    el,
+    pivot: el.querySelector('.hanging-card-pivot'),
+    card: el.querySelector('.project-card'),
+    angle: 0,
+    vel: 0,
+    stiffness: 0.085 + (i % 3) * 0.012,
+    damping: 0.88 + (i % 2) * 0.015,
+    sensitivity: 0.68 + (i % 4) * 0.08,
+    hoverOffset: (i % 2 === 0 ? 1 : -1)
+  }));
+
+  let activeStates = [...states];
+  let viewW = viewport.clientWidth || 1060;
+  let cardW = 284;
+  let gap = 36;
+  let pitch = cardW + gap;
+  let loopW = activeStates.length * pitch;
+  let infinite = true;
+
+  let scrollOffset = 0; // continuous infinite horizontal offset
+  let scrollVel = 0;
+  let lastOffset = 0;
+  let dragging = false;
+  let dragMoved = false;
+  let pointerId = null;
+  let startClientX = 0;
+  let lastClientX = 0;
+  let visible = false;
+  let interacted = false;
+  let introActive = false;
+  let introPlayed = false;
+  let raf = 0;
+
+  function markInteracted() {
+    if (!interacted) {
+      interacted = true;
+      if (hint) hint.classList.add('rope-hint-hidden');
+    }
+  }
+
+  function updateMetrics() {
+    viewW = Math.max(280, viewport.clientWidth || 1060);
+    cardW = viewW <= 768 ? 256 : 284;
+    gap = viewW <= 768 ? 22 : 34;
+    pitch = cardW + gap;
+    loopW = activeStates.length * pitch;
+
+    // Enable true infinite scroll whenever there are 3+ visible items
+    infinite = activeStates.length >= 3 && loopW > viewW * 0.85;
+
+    const disableArrows = activeStates.length <= 1;
+    if (prevBtn) prevBtn.disabled = disableArrows;
+    if (nextBtn) nextBtn.disabled = disableArrows;
+  }
+
+  function wrapCentered(val, total) {
+    const half = total * 0.5;
+    let r = (val + half) % total;
+    if (r < 0) r += total;
+    return r - half;
+  }
+
+  function swayAll(impulse) {
+    if (reduceMotion) return;
+    for (let i = 0; i < activeStates.length; i++) {
+      activeStates[i].vel += impulse * activeStates[i].sensitivity;
+    }
+  }
+
+  function render() {
+    const n = activeStates.length;
+    if (!n) return;
+    const center = viewW * 0.5;
+    const perspRange = Math.max(260, viewW * 0.56);
+
+    for (let i = 0; i < n; i++) {
+      const s = activeStates[i];
+      let relX;
+      if (infinite) {
+        relX = wrapCentered(i * pitch + scrollOffset, loopW);
+      } else {
+        // Center 1–2 filtered cards cleanly along the rope
+        const span = (n - 1) * pitch;
+        relX = i * pitch - span * 0.5;
+      }
+
+      const cardCenterX = center + relX;
+      const ropeY = getRopeY(cardCenterX, viewW);
+      const tx = cardCenterX - cardW * 0.5;
+
+      // Near-to-far 3D depth arc + camera Depth-of-Field blur:
+      // Center card (focal plane) = crisp & large; cards receding far OR sweeping
+      // past the foreground edge get smooth scale, depth Z, and gentle bokeh blur.
+      const nd = relX / perspRange;
+      const absNd = Math.abs(nd);
+
+      // Gentle near-to-far scale curve (center ~1.04, sides recede to ~0.70)
+      const scale = Math.max(0.68, 1.04 - Math.pow(absNd, 1.25) * 0.28);
+      const rotY = reduceMotion ? 0 : Math.max(-32, Math.min(32, -nd * 24));
+      const tz = reduceMotion ? 0 : 22 - Math.pow(Math.min(absNd, 1.5), 1.35) * 145;
+      const swing = reduceMotion ? 0 : Math.max(-16, Math.min(16, s.angle));
+
+      // Depth-of-field blur: sharp in the center focal zone, softly blurred as cards move away
+      // (and slightly extra bokeh near the outer foreground edge)
+      let blurPx = 0;
+      if (!reduceMotion && absNd > 0.28) {
+        blurPx = Math.min(4.2, (absNd - 0.28) * 3.4);
+      }
+
+      const opacity = absNd > 1.42 ? 0 : Math.max(0.38, 1 - Math.max(0, absNd - 0.58) * 0.85);
+      const zIdx = Math.round(70 - absNd * 30);
+
+      // Pin knot + string strictly in 2D on the exact SVG Bezier rope (ZERO gap at far left/right!)
+      s.el.style.zIndex = String(zIdx);
+      s.el.style.pointerEvents = opacity < 0.12 ? 'none' : 'auto';
+      s.el.style.transform =
+        `translate3d(${tx.toFixed(2)}px, ${ropeY.toFixed(2)}px, 0px) rotate(${swing.toFixed(2)}deg)`;
+
+      // Apply 3D near-to-far perspective & gentle DoF blur to the hanging card pivot below the knot
+      const target = s.pivot || s.el;
+      target.style.opacity = opacity.toFixed(3);
+      target.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
+      target.style.transform =
+        `perspective(1050px) translateZ(${tz.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+    }
+  }
+
+  function step() {
+    raf = 0;
+    if (!visible || document.hidden) return;
+
+    let moving = dragging;
+
+    if (introActive) {
+      // Smooth slide-in reveal from right -> left along the rope until settled at 0
+      const diff = -scrollOffset;
+      scrollOffset += diff * 0.085;
+      if (Math.abs(diff) > 0.6) {
+        moving = true;
+      } else {
+        scrollOffset = 0;
+        introActive = false;
+      }
+    } else if (!dragging && infinite) {
+      scrollOffset += scrollVel;
+      scrollVel *= 0.93;
+      if (Math.abs(scrollVel) > 0.08) {
+        moving = true;
+      } else {
+        scrollVel = 0;
+      }
+    }
+
+    // Drive pendulum swing from horizontal velocity
+    const deltaX = scrollOffset - lastOffset;
+    lastOffset = scrollOffset;
+    if (!reduceMotion && Math.abs(deltaX) > 0.05) {
+      const impulse = Math.max(-2.4, Math.min(2.4, -deltaX * 0.075));
+      swayAll(impulse);
+    }
+
+    for (let i = 0; i < activeStates.length; i++) {
+      const s = activeStates[i];
+      if (reduceMotion) {
+        s.angle = 0;
+        s.vel = 0;
+        continue;
+      }
+      s.vel += -s.angle * s.stiffness;
+      s.vel *= s.damping;
+      s.angle += s.vel;
+      if (Math.abs(s.angle) > 0.06 || Math.abs(s.vel) > 0.06) {
+        moving = true;
+      } else {
+        s.angle = 0;
+        s.vel = 0;
+      }
+    }
+
+    render();
+
+    if (moving) {
+      raf = requestAnimationFrame(step);
+    }
+  }
+
+  function wake() {
+    if (!raf && visible && !document.hidden) {
+      raf = requestAnimationFrame(step);
+    }
+  }
+
+  // Pointer drag across viewport — NEVER hijacks clicks on <a> links or <button>s!
+  let captured = false;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (!infinite) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (e.target.closest('a, button')) return;
+
+    dragging = true;
+    captured = false;
+    dragMoved = false;
+    pointerId = e.pointerId;
+    startClientX = e.clientX;
+    lastClientX = e.clientX;
+    introActive = false;
+    scrollVel = 0;
+    wake();
+  });
+
+  viewport.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== pointerId) return;
+    const dx = e.clientX - lastClientX;
+    lastClientX = e.clientX;
+
+    if (!dragMoved && Math.abs(e.clientX - startClientX) > 6) {
+      dragMoved = true;
+      viewport.classList.add('is-dragging');
+      if (!captured) {
+        try {
+          viewport.setPointerCapture(e.pointerId);
+          captured = true;
+        } catch (_) {}
+      }
+      markInteracted();
+    }
+
+    if (dragMoved) {
+      scrollOffset += dx;
+      scrollVel = dx * 0.92;
+      wake();
+    }
+  });
+
+  function endDrag(e) {
+    if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+    dragging = false;
+    viewport.classList.remove('is-dragging');
+    if (captured) {
+      try {
+        viewport.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      captured = false;
+    }
+    pointerId = null;
+    // Reset dragMoved shortly after click phase completes
+    setTimeout(() => { dragMoved = false; }, 50);
+    wake();
+  }
+
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+
+  // Prevent accidental link open after dragging
+  viewport.addEventListener('click', (e) => {
+    if (dragMoved && e.target.closest('a')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  // Horizontal wheel / Shift+wheel scrolling
+  viewport.addEventListener('wheel', (e) => {
+    if (!infinite) return;
+    const dominantX = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (dominantX || e.shiftKey) {
+      e.preventDefault();
+      const delta = dominantX ? e.deltaX : e.deltaY;
+      introActive = false;
+      scrollVel -= delta * 0.24;
+      scrollVel = Math.max(-26, Math.min(26, scrollVel));
+      markInteracted();
+      wake();
+    }
+  }, { passive: false });
+
+  // Subtle 3D tilt + hover sway nudge on each card
+  states.forEach((s) => {
+    if (!s.card) return;
+    // No sway on touch/hover — cards only swing when scrolled/dragged
+    s.card.addEventListener('pointermove', (e) => {
+      if (dragging || reduceMotion) return;
+      const r = s.card.getBoundingClientRect();
+      const rx = (e.clientX - r.left) / r.width;
+      const ry = (e.clientY - r.top) / r.height;
+      s.card.style.setProperty('--px', (rx * 100).toFixed(1) + '%');
+      s.card.style.setProperty('--py', (ry * 100).toFixed(1) + '%');
+      s.card.style.setProperty('--rx', ((0.5 - ry) * 10).toFixed(2) + 'deg');
+      s.card.style.setProperty('--ry', ((rx - 0.5) * 12).toFixed(2) + 'deg');
+    });
+    s.card.addEventListener('pointerleave', () => {
+      s.card.style.setProperty('--rx', '0deg');
+      s.card.style.setProperty('--ry', '0deg');
+    });
+  });
+
+  // Infinite arrow step buttons
+  function nudgeStep(dir) {
+    if (!infinite) return;
+    introActive = false;
+    scrollVel += dir * 21.5;
+    scrollVel = Math.max(-34, Math.min(34, scrollVel));
+    markInteracted();
+    wake();
+  }
+
+  if (prevBtn) prevBtn.addEventListener('click', () => nudgeStep(1));
+  if (nextBtn) nextBtn.addEventListener('click', () => nudgeStep(-1));
+
+  // Category filter integration
+  window.syncHangingProjects = function (filter) {
+    activeStates = [];
+    states.forEach((s) => {
+      const match = filter === 'all' || s.el.dataset.category === filter;
+      s.el.classList.toggle('hidden', !match);
+      s.angle = 0;
+      s.vel = 0;
+      if (match) activeStates.push(s);
+    });
+    introActive = false;
+    scrollOffset = 0;
+    scrollVel = 0;
+    lastOffset = 0;
+    updateMetrics();
+    swayAll(1.8);
+    render();
+    wake();
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && visible) wake();
+  });
+
+  const ro = new ResizeObserver(() => {
+    updateMetrics();
+    render();
+  });
+  ro.observe(viewport);
+
+  const io = new IntersectionObserver((entries) => {
+    visible = entries.some((entry) => entry.isIntersecting);
+    if (visible) {
+      updateMetrics();
+      if (!introPlayed && !reduceMotion && infinite) {
+        introPlayed = true;
+        // Start slightly to the right so the hanging project cards glide in from right -> left
+        scrollOffset = Math.min(viewW * 0.72, 680);
+        lastOffset = scrollOffset;
+        introActive = true;
+      }
+      wake();
+    }
+  }, { threshold: 0.12 });
+  io.observe(wrapper);
+
+  updateMetrics();
+  render();
 })();

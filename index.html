@@ -521,18 +521,35 @@
         <button class="filter-btn" data-filter="video">Video</button>
       </div>
 
-      <div class="projects-grid" id="projectsGrid">
-        <!--
-          HOW TO ADD A PROJECT:
-          1. Place the project image in: assets/projects/
-          2. Copy one of the .project-card divs below
-          3. Update: src, data-category, title, description, and tags
-          4. Optionally set href on the "Live" button
+      <div class="projects-rope-wrapper" id="projectsRopeWrapper">
+        <!-- Decorative SVG curved rope & mounting pegs -->
+        <div class="projects-rope-bar" aria-hidden="true">
+          <svg class="projects-rope-svg" viewBox="0 0 1200 64" preserveAspectRatio="none">
+            <path class="rope-shadow" d="M 0 17 Q 600 57 1200 17" />
+            <path class="rope-base" d="M 0 14 Q 600 54 1200 14" />
+            <path class="rope-weave" d="M 0 14 Q 600 54 1200 14" />
+          </svg>
+          <span class="rope-peg rope-peg-left"></span>
+          <span class="rope-peg rope-peg-right"></span>
+        </div>
 
-          CATEGORIES: design | photo | web | video
-        -->
+        <!-- Nav arrows -->
+        <button type="button" class="rope-nav rope-nav-prev" id="ropePrev" aria-label="Geser project ke kiri">
+          <i class="ri-arrow-left-s-line"></i>
+        </button>
+        <button type="button" class="rope-nav rope-nav-next" id="ropeNext" aria-label="Geser project ke kanan">
+          <i class="ri-arrow-right-s-line"></i>
+        </button>
 
-        <div class="project-card glass-card reveal" data-category="design">
+        <!-- Draggable viewport & track -->
+        <div class="projects-rope-viewport" id="projectsRopeViewport" aria-label="Daftar project yang digantung di tali. Geser ke kiri atau kanan untuk melihat semua project.">
+          <div class="projects-grid projects-rope-track" id="projectsGrid">
+            <div class="hanging-item" data-category="design" style="--cord-h: 26px;">
+              <span class="rope-knot" aria-hidden="true"></span>
+              <div class="hanging-string" aria-hidden="true"></div>
+              <div class="hanging-card-pivot">
+                <div class="project-card glass-card reveal" data-category="design">
+                <span class="hanging-eyelet" aria-hidden="true"></span>
           <div class="project-img-wrap">
             <img src="https://vriaehdcmdsgisvueqas.supabase.co/storage/v1/object/public/Project/project1.webp"
               alt="Project 1" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-img')" />
@@ -552,8 +569,14 @@
             </div>
           </div>
         </div>
-
-        <div class="project-card glass-card reveal delay-1" data-category="photo">
+              </div>
+            </div>
+            <div class="hanging-item" data-category="photo" style="--cord-h: 38px;">
+              <span class="rope-knot" aria-hidden="true"></span>
+              <div class="hanging-string" aria-hidden="true"></div>
+              <div class="hanging-card-pivot">
+                <div class="project-card glass-card reveal delay-1" data-category="photo">
+                <span class="hanging-eyelet" aria-hidden="true"></span>
           <div class="project-img-wrap">
             <img src="https://vriaehdcmdsgisvueqas.supabase.co/storage/v1/object/public/Project/project2.webp"
               alt="Project 2" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-img')" />
@@ -574,8 +597,14 @@
             </div>
           </div>
         </div>
-
-        <div class="project-card glass-card reveal delay-2" data-category="web">
+              </div>
+            </div>
+            <div class="hanging-item" data-category="web" style="--cord-h: 24px;">
+              <span class="rope-knot" aria-hidden="true"></span>
+              <div class="hanging-string" aria-hidden="true"></div>
+              <div class="hanging-card-pivot">
+                <div class="project-card glass-card reveal delay-2" data-category="web">
+                <span class="hanging-eyelet" aria-hidden="true"></span>
           <div class="project-img-wrap">
             <img src="https://vriaehdcmdsgisvueqas.supabase.co/storage/v1/object/public/Project/project3.webp"
               alt="Project 3" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-img')" />
@@ -599,8 +628,14 @@
             </div>
           </div>
         </div>
-
-        <div class="project-card glass-card reveal delay-3" data-category="video">
+              </div>
+            </div>
+            <div class="hanging-item" data-category="video" style="--cord-h: 40px;">
+              <span class="rope-knot" aria-hidden="true"></span>
+              <div class="hanging-string" aria-hidden="true"></div>
+              <div class="hanging-card-pivot">
+                <div class="project-card glass-card reveal delay-3" data-category="video">
+                <span class="hanging-eyelet" aria-hidden="true"></span>
           <div class="project-img-wrap">
             <img src="https://vriaehdcmdsgisvueqas.supabase.co/storage/v1/object/public/Project/project4.webp"
               alt="Project 4" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-img')" />
@@ -621,8 +656,14 @@
             </div>
           </div>
         </div>
-
-        <div class="project-card glass-card reveal delay-1" data-category="design">
+              </div>
+            </div>
+            <div class="hanging-item" data-category="design" style="--cord-h: 28px;">
+              <span class="rope-knot" aria-hidden="true"></span>
+              <div class="hanging-string" aria-hidden="true"></div>
+              <div class="hanging-card-pivot">
+                <div class="project-card glass-card reveal delay-1" data-category="design">
+                <span class="hanging-eyelet" aria-hidden="true"></span>
           <div class="project-img-wrap">
             <img src="https://vriaehdcmdsgisvueqas.supabase.co/storage/v1/object/public/Project/project5.webp"
               alt="Project 5" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-img')" />
@@ -644,8 +685,14 @@
             </div>
           </div>
         </div>
-
-        <div class="project-card glass-card reveal delay-2" data-category="web">
+              </div>
+            </div>
+            <div class="hanging-item" data-category="web" style="--cord-h: 36px;">
+              <span class="rope-knot" aria-hidden="true"></span>
+              <div class="hanging-string" aria-hidden="true"></div>
+              <div class="hanging-card-pivot">
+                <div class="project-card glass-card reveal delay-2" data-category="web">
+                <span class="hanging-eyelet" aria-hidden="true"></span>
           <div class="project-img-wrap">
             <img src="https://vriaehdcmdsgisvueqas.supabase.co/storage/v1/object/public/Project/project7.webp"
               alt="Project 7" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-img')" />
@@ -665,6 +712,15 @@
               <span class="tag">R8 Optimization</span>
             </div>
           </div>
+        </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rope-hint" id="ropeHint" aria-hidden="true">
+          <i class="ri-drag-move-line"></i>
+          <span>Geser tali tanpa batas · Infinite scroll</span>
         </div>
       </div>
     </div>
