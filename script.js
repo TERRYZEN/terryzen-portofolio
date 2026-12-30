@@ -1152,7 +1152,7 @@ void main() {
       ? 0
       : Math.max(-28, Math.min(28, Math.atan2(end.x - prev.x, Math.max(8, end.y - prev.y)) * (180 / Math.PI) * 0.85));
 
-    const cardWidth = card.offsetWidth || 272;
+    const cardWidth = card.offsetWidth || (window.innerWidth >= 1024 ? 312 : 272);
     const tx = end.x - cardWidth * 0.5;
     const ty = end.y - 16;
 
@@ -1327,8 +1327,11 @@ void main() {
     viewport.insertBefore(ropeBar, viewport.firstChild);
   }
 
-  const allItems = [...track.querySelectorAll('.hanging-item')];
-  if (!allItems.length) return;
+  const baseItems = [...track.querySelectorAll('.hanging-item')];
+  if (!baseItems.length) return;
+
+  let activeClones = [];
+  let currentFilter = 'all';
 
   // Exact SVG rope quadratic Bezier curve parameters:
   // viewBox="0 0 1200 64", path d="M 0 14 Q 600 54 1200 14"
@@ -1340,20 +1343,42 @@ void main() {
     return inv * inv * ROPE_Y0 + 2 * inv * t * ROPE_YCTRL + t * t * ROPE_Y0;
   }
 
-  // Per-item pendulum state
-  const states = allItems.map((el, i) => ({
-    el,
-    pivot: el.querySelector('.hanging-card-pivot'),
-    card: el.querySelector('.project-card'),
-    angle: 0,
-    vel: 0,
-    stiffness: 0.085 + (i % 3) * 0.012,
-    damping: 0.88 + (i % 2) * 0.015,
-    sensitivity: 0.68 + (i % 4) * 0.08,
-    hoverOffset: (i % 2 === 0 ? 1 : -1)
-  }));
+  function createItemState(el, i) {
+    const state = {
+      el,
+      pivot: el.querySelector('.hanging-card-pivot'),
+      card: el.querySelector('.project-card'),
+      angle: 0,
+      vel: 0,
+      stiffness: 0.085 + (i % 3) * 0.012,
+      damping: 0.88 + (i % 2) * 0.015,
+      sensitivity: 0.68 + (i % 4) * 0.08,
+      hoverOffset: (i % 2 === 0 ? 1 : -1)
+    };
+    if (state.card) bindCardTilt(state);
+    return state;
+  }
 
-  let activeStates = [...states];
+  function bindCardTilt(s) {
+    s.card.addEventListener('pointermove', (e) => {
+      if (dragging || reduceMotion) return;
+      const r = s.card.getBoundingClientRect();
+      const rx = (e.clientX - r.left) / r.width;
+      const ry = (e.clientY - r.top) / r.height;
+      s.card.style.setProperty('--px', (rx * 100).toFixed(1) + '%');
+      s.card.style.setProperty('--py', (ry * 100).toFixed(1) + '%');
+      s.card.style.setProperty('--rx', ((0.5 - ry) * 10).toFixed(2) + 'deg');
+      s.card.style.setProperty('--ry', ((rx - 0.5) * 12).toFixed(2) + 'deg');
+    });
+    s.card.addEventListener('pointerleave', () => {
+      s.card.style.setProperty('--rx', '0deg');
+      s.card.style.setProperty('--ry', '0deg');
+    });
+  }
+
+  // Base states for original cards
+  const baseStates = baseItems.map((el, i) => createItemState(el, i));
+  let activeStates = [...baseStates];
   let viewW = viewport.clientWidth || 1060;
   let cardW = 284;
   let gap = 36;
@@ -1384,15 +1409,15 @@ void main() {
 
   function updateMetrics() {
     viewW = Math.max(280, viewport.clientWidth || 1060);
-    cardW = viewW <= 768 ? 256 : 284;
-    gap = viewW <= 768 ? 22 : 34;
+    cardW = viewW <= 768 ? 256 : (window.innerWidth >= 1024 ? 332 : 284);
+    gap = viewW <= 768 ? 22 : (window.innerWidth >= 1024 ? 40 : 34);
     pitch = cardW + gap;
     loopW = activeStates.length * pitch;
 
-    // Enable true infinite scroll whenever there are 3+ visible items
-    infinite = activeStates.length >= 3 && loopW > viewW * 0.85;
+    // Always enable infinite scroll across ALL tabs (All, Design, Photo, Apps, Video)
+    infinite = activeStates.length >= 1;
 
-    const disableArrows = activeStates.length <= 1;
+    const disableArrows = activeStates.length === 0;
     if (prevBtn) prevBtn.disabled = disableArrows;
     if (nextBtn) nextBtn.disabled = disableArrows;
   }
@@ -1619,26 +1644,6 @@ void main() {
     }
   }, { passive: false });
 
-  // Subtle 3D tilt + hover sway nudge on each card
-  states.forEach((s) => {
-    if (!s.card) return;
-    // No sway on touch/hover — cards only swing when scrolled/dragged
-    s.card.addEventListener('pointermove', (e) => {
-      if (dragging || reduceMotion) return;
-      const r = s.card.getBoundingClientRect();
-      const rx = (e.clientX - r.left) / r.width;
-      const ry = (e.clientY - r.top) / r.height;
-      s.card.style.setProperty('--px', (rx * 100).toFixed(1) + '%');
-      s.card.style.setProperty('--py', (ry * 100).toFixed(1) + '%');
-      s.card.style.setProperty('--rx', ((0.5 - ry) * 10).toFixed(2) + 'deg');
-      s.card.style.setProperty('--ry', ((rx - 0.5) * 12).toFixed(2) + 'deg');
-    });
-    s.card.addEventListener('pointerleave', () => {
-      s.card.style.setProperty('--rx', '0deg');
-      s.card.style.setProperty('--ry', '0deg');
-    });
-  });
-
   // Infinite arrow step buttons
   function nudgeStep(dir) {
     if (!infinite) return;
@@ -1652,22 +1657,61 @@ void main() {
   if (prevBtn) prevBtn.addEventListener('click', () => nudgeStep(1));
   if (nextBtn) nextBtn.addEventListener('click', () => nudgeStep(-1));
 
-  // Category filter integration
-  window.syncHangingProjects = function (filter) {
-    activeStates = [];
-    states.forEach((s) => {
+  function rebuildTrackForFilter(filter) {
+    currentFilter = filter;
+    // Clean up previous clones
+    activeClones.forEach((el) => el.remove());
+    activeClones = [];
+
+    const matchedStates = [];
+    baseStates.forEach((s) => {
       const match = filter === 'all' || s.el.dataset.category === filter;
       s.el.classList.toggle('hidden', !match);
       s.angle = 0;
       s.vel = 0;
-      if (match) activeStates.push(s);
+      if (match) matchedStates.push(s);
     });
+
+    activeStates = [...matchedStates];
+
+    // If a category has few cards (e.g. Design=2, Photo=1, Apps=2, Video=1),
+    // clone enough copies seamlessly so infinite scroll works smoothly in every tab!
+    if (matchedStates.length > 0) {
+      const vw = Math.max(280, viewport.clientWidth || 1060);
+      const cw = vw <= 768 ? 256 : (window.innerWidth >= 1024 ? 332 : 284);
+      const gp = vw <= 768 ? 22 : (window.innerWidth >= 1024 ? 40 : 34);
+      const itemPitch = cw + gp;
+      const minNeeded = Math.max(6, Math.ceil((vw + itemPitch * 2) / itemPitch));
+
+      let idx = 0;
+      while (activeStates.length < minNeeded) {
+        const src = matchedStates[idx % matchedStates.length];
+        const clone = src.el.cloneNode(true);
+        clone.classList.remove('hidden');
+        clone.classList.add('is-clone');
+        clone.setAttribute('aria-hidden', 'true');
+        const cCard = clone.querySelector('.project-card');
+        if (cCard) {
+          cCard.classList.remove('hidden');
+          cCard.style.animation = 'none';
+        }
+        track.appendChild(clone);
+        activeClones.push(clone);
+        activeStates.push(createItemState(clone, activeStates.length));
+        idx++;
+      }
+    }
+  }
+
+  // Category filter integration
+  window.syncHangingProjects = function (filter) {
+    rebuildTrackForFilter(filter);
     introActive = false;
     scrollOffset = 0;
     scrollVel = 0;
     lastOffset = 0;
     updateMetrics();
-    swayAll(1.8);
+    swayAll(1.6);
     render();
     wake();
   };
@@ -1677,6 +1721,7 @@ void main() {
   });
 
   const ro = new ResizeObserver(() => {
+    rebuildTrackForFilter(currentFilter);
     updateMetrics();
     render();
   });
@@ -1698,6 +1743,7 @@ void main() {
   }, { threshold: 0.12 });
   io.observe(wrapper);
 
+  rebuildTrackForFilter('all');
   updateMetrics();
   render();
 })();

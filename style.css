@@ -1200,13 +1200,11 @@ ul {
   transition:
     transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.5s ease;
-  will-change: transform, opacity;
 }
 
 .hero-title.mask-rise.visible .mask-rise-inner {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  will-change: auto;
 }
 
 /* ── CARD REVEAL (Skills Cards: halus & ringan) ── */
@@ -1842,9 +1840,7 @@ ul {
 #skills,
 #projects,
 #album {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 700px;
-}
+  }
 
 /* Hormati preferensi pengguna yang mengurangi animasi */
 @media (prefers-reduced-motion: reduce) {
@@ -2091,7 +2087,6 @@ ul {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .idcl-face {
@@ -2686,7 +2681,6 @@ ul {
   flex-direction: column;
   align-items: center;
   transform-origin: 50% 0px;
-  will-change: transform, opacity;
   z-index: 5;
 }
 
@@ -2898,7 +2892,6 @@ ul {
 }
 
 .hanging-item {
-  will-change: transform, opacity, filter;
   transition: filter 0.2s ease;
 }
 
@@ -2942,14 +2935,12 @@ ul {
 
 .hanging-item {
   transform-origin: 50% 0px;
-  will-change: transform;
   filter: none !important;
   opacity: 1 !important;
 }
 
 .hanging-item .hanging-card-pivot {
   transform-origin: 50% 0px;
-  will-change: transform, opacity, filter;
   transition: filter 0.2s ease, opacity 0.2s ease;
 }
 
@@ -2971,14 +2962,11 @@ section {
 /* Defer layout/paint of heavy below-the-fold sections until near viewport */
 #skills,
 #album {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 620px;
-}
+  }
 
 /* Drop permanent will-change flags on settled cards to save GPU VRAM */
 .hanging-item,
 .hanging-item .hanging-card-pivot {
-  will-change: auto;
 }
 
 /* Instant clean state for reduced-motion preference */
@@ -2990,4 +2978,411 @@ section {
     transform: none !important;
     transition: none !important;
   }
+}
+
+
+/* ── Tighter vertical spacing between #projects and #album (no big empty gap) ── */
+#projects {
+  padding-bottom: 1.25rem;
+}
+
+.projects-rope-wrapper {
+  padding-bottom: 1.5rem;
+}
+
+.projects-rope-viewport {
+  height: 505px;
+}
+
+#album {
+  padding-top: 2.25rem;
+}
+
+@media (max-width: 768px) {
+  #projects {
+    padding-bottom: 1rem;
+  }
+
+  .projects-rope-viewport {
+    height: 485px;
+  }
+
+  #album {
+    padding-top: 1.75rem;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FULL-VIEWPORT DESKTOP LAYOUT (gsap.com-style fluid wide canvas)
+   Mengisi penuh layar desktop tanpa margin kiri-kanan sempit,
+   sehingga tidak perlu zoom di monitor 1280px–1920px+.
+   ═══════════════════════════════════════════════════════════════ */
+@media (min-width: 769px) {
+  /* Fluid full-screen container across every section */
+  .container {
+    width: 100%;
+    max-width: 100%;
+    padding: 0 clamp(2rem, 5vw, 5.5rem);
+  }
+
+  /* Full-width sleek pill navbar */
+  .navbar {
+    width: calc(100% - clamp(2.5rem, 6vw, 7rem));
+    max-width: 100%;
+    padding: 0.75rem clamp(1.25rem, 2.5vw, 2.25rem);
+  }
+
+  .navbar.scrolled {
+    width: calc(100% - clamp(4rem, 10vw, 14rem));
+  }
+
+  .nav-container {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  /* Full-viewport hero filling first screen cleanly */
+  .hero {
+    min-height: 100svh;
+    width: 100%;
+    padding: clamp(6rem, 10vh, 8.5rem) clamp(2rem, 5vw, 5.5rem) clamp(3rem, 6vh, 4.5rem);
+    justify-content: center;
+  }
+
+  .hero-badge {
+    font-size: clamp(0.84rem, 1vw, 0.96rem);
+    padding: 0.42rem 1.15rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .hero-title {
+    font-size: clamp(3.1rem, 6vw, 5.4rem);
+    max-width: 18ch;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.08;
+    margin-bottom: 1.1rem;
+  }
+
+  .hero-sub {
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.3vw, 1.2rem);
+    margin-bottom: 1.85rem;
+  }
+
+  .hero-cta .btn {
+    padding: 0.85rem 1.85rem;
+    font-size: 1rem;
+  }
+
+  /* Larger balanced section headings */
+  .section-title {
+    font-size: clamp(2.1rem, 3.4vw, 3rem);
+  }
+
+  /* Spacious frameless About intro + lanyard across wide monitors */
+  .about-name {
+    font-size: clamp(3.3rem, 6.2vw, 5.2rem);
+  }
+
+  .about-bio-text {
+    font-size: clamp(1.1rem, 1.38vw, 1.28rem);
+    max-width: 56ch;
+  }
+
+  .about-lanyard-slot {
+    width: min(100%, 380px);
+    height: 590px;
+  }
+
+  /* Edge-to-edge 3D Hanging Projects Rope (full-bleed like gsap.com showcases) */
+  .projects-rope-wrapper {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+  }
+
+  .projects-rope-bar {
+    width: 100%;
+    left: 0;
+    right: 0;
+  }
+
+  .rope-peg-left { left: 10px; }
+  .rope-peg-right { right: 10px; }
+
+  .rope-nav-prev { left: clamp(14px, 2vw, 32px); }
+  .rope-nav-next { right: clamp(14px, 2vw, 32px); }
+
+  /* Full-width balanced Skills & Album grids */
+  .skills-grid {
+    gap: clamp(1.15rem, 1.8vw, 1.65rem);
+  }
+
+  .about-details {
+    gap: clamp(1.15rem, 2vw, 1.75rem);
+  }
+
+  .album-categories {
+    gap: clamp(1.15rem, 2vw, 1.65rem);
+  }
+
+  .footer-inner {
+    width: 100%;
+  }
+}
+
+/* Ultrawide gentle readability cap on prose only (background & rope stay 100% full screen) */
+@media (min-width: 1800px) {
+  .container {
+    padding: 0 clamp(4rem, 6vw, 7.5rem);
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PROPORTIONAL FULL-SCREEN DESKTOP ELEMENT SCALING
+   Memperbesar seluruh tipografi, kartu, ikon, tombol, navbar,
+   lanyard 3D, dan kartu project tali secara proporsional di desktop.
+   ═══════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px) {
+  html {
+    font-size: clamp(17px, 1.28vw, 20.5px);
+  }
+
+  /* Bigger navbar items */
+  .nav-logo {
+    font-size: 1.45rem;
+  }
+
+  .nav-link {
+    font-size: 1rem;
+    padding: 0.55rem 1.15rem;
+  }
+
+  /* Bigger Hero proportions */
+  .hero-badge {
+    font-size: 0.95rem;
+    padding: 0.45rem 1.2rem;
+  }
+
+  .hero-title {
+    font-size: clamp(3rem, 5.6vw, 4.8rem);
+  }
+
+  .hero-sub {
+    font-size: 1.12rem;
+    max-width: 66ch;
+  }
+
+  .hero-cta .btn {
+    padding: 0.85rem 1.9rem;
+    font-size: 1rem;
+  }
+
+  /* Bigger tool icons & cards */
+  .tool-logo {
+    width: 3.1rem;
+    height: 3.1rem;
+  }
+
+  .tool-logo img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .tool-name {
+    font-size: 0.92rem;
+  }
+
+  .tools-grid {
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 1.1rem;
+  }
+
+  .skills-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .timeline-year {
+    font-size: 0.85rem;
+  }
+
+  .timeline-content h4 {
+    font-size: 1.1rem;
+  }
+
+  .timeline-content p {
+    font-size: 0.95rem;
+  }
+
+  .filter-btn {
+    padding: 0.55rem 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  /* Larger 3D ID Card Lanyard to match full-screen scale */
+  .about-lanyard-slot {
+    width: min(100%, 420px);
+    height: 640px;
+  }
+
+  .idcl-card {
+    width: 312px;
+    aspect-ratio: 272 / 462;
+  }
+
+  .idcl-photo {
+    height: 184px;
+  }
+
+  .idcl-name {
+    font-size: 22.5px;
+  }
+
+  .idcl-role {
+    font-size: 11px;
+  }
+
+  .idcl-brand-text b {
+    font-size: 14.5px;
+  }
+
+  .idcl-idrow-labels span {
+    width: 64px;
+    font-size: 8.2px;
+  }
+
+  .idcl-idrow-labels b {
+    font-size: 10.6px;
+  }
+
+  .idcl-qr {
+    width: 76px;
+    height: 76px;
+  }
+
+  .idcl-qr.idcl-small {
+    width: 60px;
+    height: 60px;
+  }
+
+  .idcl-footer {
+    font-size: 9.2px;
+  }
+
+  .idcl-sig .idcl-script {
+    font-size: 32px;
+  }
+
+  /* Larger 3D Hanging Project Cards on desktop */
+  .projects-rope-viewport {
+    height: 590px;
+  }
+
+  .hanging-item {
+    width: 332px;
+  }
+
+  .projects-rope-track .project-img-wrap {
+    height: 196px;
+  }
+
+  .projects-rope-track .project-title {
+    font-size: 1.15rem;
+  }
+
+  .projects-rope-track .project-desc {
+    font-size: 0.92rem;
+  }
+
+  .projects-rope-track .project-category {
+    font-size: 0.76rem;
+  }
+
+  .projects-rope-track .tag {
+    font-size: 0.74rem;
+    padding: 0.2rem 0.55rem;
+  }
+}
+
+@media (min-width: 1500px) {
+  html {
+    font-size: clamp(19px, 1.18vw, 22px);
+  }
+}
+
+
+/* ── Final polish: zero bottom clip on tallest project cards + single-line hero title ── */
+.projects-rope-viewport {
+  height: 580px;
+}
+
+@media (max-width: 768px) {
+  .projects-rope-viewport {
+    height: 560px;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero-title {
+    max-width: none;
+    width: 100%;
+    font-size: clamp(2.4rem, 4.35vw, 4.45rem);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .projects-rope-viewport {
+    height: 700px;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SEAMLESS UNIFIED BACKGROUND & ZERO BOUNDARY CLIPPING
+   Semua section transparan di atas satu gradien body::before,
+   tanpa garis potong antar-background dan tanpa contain:paint.
+   ═══════════════════════════════════════════════════════════════ */
+.section,
+.section-alt,
+#about,
+#skills,
+#projects,
+#album {
+  background: transparent !important;
+  overflow: visible !important;
+  contain: none !important;
+}
+
+.hero {
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+.footer {
+  background: rgba(239, 232, 220, 0.55);
+  border-top: 1px solid rgba(153, 95, 57, 0.12);
+}
+
+/* Remove leftover stacked decorative transitions/animations for snappy low-CPU feel */
+.glass-card,
+.tool-card,
+.skill-category,
+.album-cat-card,
+.cert-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background-color 0.22s ease;
+}
+
+/* Keep hanging projects viewport crisp with generous clearance (no bottom clipping) */
+.projects-rope-viewport {
+  overflow: hidden;
+  padding-bottom: 42px;
+}
+
+/* Ensure smooth horizontal clip only at root body so no scrollbar ever shows */
+html,
+body {
+  overflow-x: clip;
 }
