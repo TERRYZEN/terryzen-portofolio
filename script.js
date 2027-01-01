@@ -5,12 +5,12 @@
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ── 1. NAVBAR: scroll behaviour + active link + hamburger ── */
-const navbar     = document.getElementById('navbar');
-const hamburger  = document.getElementById('hamburger');
-const navLinks   = document.getElementById('navLinks');
-const backToTop  = document.getElementById('backToTop');
-const allLinks   = [...document.querySelectorAll('.nav-link')];
-const sections   = [...document.querySelectorAll('section[id]')];
+const navbar = document.getElementById('navbar');
+const hamburger = document.getElementById('hamburger');
+const navLinks = document.getElementById('navLinks');
+const backToTop = document.getElementById('backToTop');
+const allLinks = [...document.querySelectorAll('.nav-link')];
+const sections = [...document.querySelectorAll('section[id]')];
 
 /* Sliding pill indicator inside desktop navbar */
 const navPill = document.createElement('span');
@@ -316,13 +316,13 @@ setupFilter('projects', '.project-card');
 
 /* Certificate album: 3 category cards -> open matching certificates */
 const albumCategories = document.getElementById('albumCategories');
-const albumToolbar    = document.getElementById('albumToolbar');
-const albumGrid       = document.getElementById('albumGrid');
-const albumBack       = document.getElementById('albumBack');
-const albumTitle      = document.getElementById('albumActiveTitle');
+const albumToolbar = document.getElementById('albumToolbar');
+const albumGrid = document.getElementById('albumGrid');
+const albumBack = document.getElementById('albumBack');
+const albumTitle = document.getElementById('albumActiveTitle');
 
 if (albumCategories && albumToolbar && albumGrid && albumBack && albumTitle) {
-  const catCards  = [...albumCategories.querySelectorAll('.album-cat-card')];
+  const catCards = [...albumCategories.querySelectorAll('.album-cat-card')];
   const certCards = [...albumGrid.querySelectorAll('.cert-card')];
 
   // Sync certificate count badge per category automatically
@@ -374,21 +374,21 @@ document.head.appendChild(style);
 
 
 /* ── 5. LIGHTBOX (Certificate Album) ── */
-const lightbox        = document.getElementById('lightbox');
-const lightboxImg     = document.getElementById('lightboxImg');
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightboxImg');
 const lightboxCaption = document.getElementById('lightboxCaption');
 
 function openLightbox(card) {
-  const img     = card.querySelector('img');
+  const img = card.querySelector('img');
   const caption = card.querySelector('h4');
-  const sub     = card.querySelector('p');
+  const sub = card.querySelector('p');
 
   if (!img) return;
 
   lightboxImg.src = img.src;
   lightboxImg.alt = img.alt;
   lightboxCaption.textContent = (caption ? caption.textContent : '') +
-                                (sub     ? '  ·  ' + sub.textContent : '');
+    (sub ? '  ·  ' + sub.textContent : '');
   lightbox.classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -1243,7 +1243,7 @@ void main() {
     dragging = false;
     try {
       card.releasePointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch (_) { }
     pointerId = null;
 
     const moveDist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
@@ -1590,7 +1590,7 @@ void main() {
         try {
           viewport.setPointerCapture(e.pointerId);
           captured = true;
-        } catch (_) {}
+        } catch (_) { }
       }
       markInteracted();
     }
@@ -1609,7 +1609,7 @@ void main() {
     if (captured) {
       try {
         viewport.releasePointerCapture(e.pointerId);
-      } catch (_) {}
+      } catch (_) { }
       captured = false;
     }
     pointerId = null;
@@ -1669,7 +1669,13 @@ void main() {
       s.el.classList.toggle('hidden', !match);
       s.angle = 0;
       s.vel = 0;
-      if (match) matchedStates.push(s);
+      if (match) {
+        if (s.card) {
+          s.card.classList.remove('reveal', 'hidden');
+          s.card.classList.add('visible');
+        }
+        matchedStates.push(s);
+      }
     });
 
     activeStates = [...matchedStates];
@@ -1692,7 +1698,8 @@ void main() {
         clone.setAttribute('aria-hidden', 'true');
         const cCard = clone.querySelector('.project-card');
         if (cCard) {
-          cCard.classList.remove('hidden');
+          cCard.classList.remove('reveal', 'hidden');
+          cCard.classList.add('visible');
           cCard.style.animation = 'none';
         }
         track.appendChild(clone);

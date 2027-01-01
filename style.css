@@ -1687,7 +1687,8 @@ ul {
 }
 
 /* Desktop & Landscape: foto profil di kanan, nama + deskripsi + sosial media di kiri */
-@media (min-width: 769px), (orientation: landscape) and (min-width: 560px) {
+@media (min-width: 769px),
+(orientation: landscape) and (min-width: 560px) {
   .about-bio {
     flex-direction: row-reverse;
     justify-content: space-between;
@@ -1839,8 +1840,7 @@ ul {
 #about,
 #skills,
 #projects,
-#album {
-  }
+#album {}
 
 /* Hormati preferensi pengguna yang mengurangi animasi */
 @media (prefers-reduced-motion: reduce) {
@@ -1935,14 +1935,14 @@ ul {
   }
 
   .about-name {
-  font-family: 'Caveat', cursive;
-  font-size: clamp(3rem, 6.2vw, 4.45rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--blue-1);
-  line-height: 1.02;
-  margin: 0;
-}
+    font-family: 'Caveat', cursive;
+    font-size: clamp(3rem, 6.2vw, 4.45rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--blue-1);
+    line-height: 1.02;
+    margin: 0;
+  }
 
   .about-bio-text {
     font-size: 1.02rem;
@@ -1950,7 +1950,8 @@ ul {
   }
 }
 
-@media (min-width: 769px), (orientation: landscape) and (min-width: 560px) {
+@media (min-width: 769px),
+(orientation: landscape) and (min-width: 560px) {
   .about-bio {
     flex-direction: row;
     justify-content: space-between;
@@ -1977,6 +1978,7 @@ ul {
   .about-bio {
     gap: 2rem;
   }
+
   .about-bio-info {
     padding-top: 1rem;
   }
@@ -2148,14 +2150,12 @@ ul {
   right: 6px;
   width: 6px;
   border-radius: 6px;
-  background: repeating-linear-gradient(
-    125deg,
-    #f6f0e4 0%,
-    #e5d5bc 12%,
-    #c8a477 24%,
-    #f1e5d2 36%,
-    #f6f0e4 48%
-  );
+  background: repeating-linear-gradient(125deg,
+      #f6f0e4 0%,
+      #e5d5bc 12%,
+      #c8a477 24%,
+      #f1e5d2 36%,
+      #f6f0e4 48%);
   background-size: 220% 220%;
   opacity: 0.9;
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
@@ -2565,6 +2565,7 @@ ul {
   .idcl-holo {
     animation: none;
   }
+
   .idcl-face::after,
   .idcl-hint {
     transition: none;
@@ -2656,8 +2657,13 @@ ul {
   z-index: 4;
 }
 
-.rope-peg-left { left: 2px; }
-.rope-peg-right { right: 2px; }
+.rope-peg-left {
+  left: 2px;
+}
+
+.rope-peg-right {
+  right: 2px;
+}
 
 /* Absolute positioned track so JS can place every card mathematically on the curve */
 .projects-rope-track.projects-grid {
@@ -2829,8 +2835,13 @@ ul {
   cursor: default;
 }
 
-.rope-nav-prev { left: -14px; }
-.rope-nav-next { right: -14px; }
+.rope-nav-prev {
+  left: -14px;
+}
+
+.rope-nav-next {
+  right: -14px;
+}
 
 /* Hint pill */
 .rope-hint {
@@ -2877,6 +2888,7 @@ ul {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .projects-rope-track .project-card,
   .rope-hint {
     transition: none;
@@ -2961,16 +2973,15 @@ section {
 
 /* Defer layout/paint of heavy below-the-fold sections until near viewport */
 #skills,
-#album {
-  }
+#album {}
 
 /* Drop permanent will-change flags on settled cards to save GPU VRAM */
 .hanging-item,
-.hanging-item .hanging-card-pivot {
-}
+.hanging-item .hanging-card-pivot {}
 
 /* Instant clean state for reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
+
   .reveal,
   .fade-up,
   .flip-in {
@@ -3019,6 +3030,7 @@ section {
    sehingga tidak perlu zoom di monitor 1280px–1920px+.
    ═══════════════════════════════════════════════════════════════ */
 @media (min-width: 769px) {
+
   /* Fluid full-screen container across every section */
   .container {
     width: 100%;
@@ -3108,11 +3120,21 @@ section {
     right: 0;
   }
 
-  .rope-peg-left { left: 10px; }
-  .rope-peg-right { right: 10px; }
+  .rope-peg-left {
+    left: 10px;
+  }
 
-  .rope-nav-prev { left: clamp(14px, 2vw, 32px); }
-  .rope-nav-next { right: clamp(14px, 2vw, 32px); }
+  .rope-peg-right {
+    right: 10px;
+  }
+
+  .rope-nav-prev {
+    left: clamp(14px, 2vw, 32px);
+  }
+
+  .rope-nav-next {
+    right: clamp(14px, 2vw, 32px);
+  }
 
   /* Full-width balanced Skills & Album grids */
   .skills-grid {
@@ -3385,4 +3407,11 @@ section {
 html,
 body {
   overflow-x: clip;
+}
+
+
+/* ── Guarantee every hanging project card renders immediately on first load ── */
+.projects-rope-track .project-card {
+  opacity: 1 !important;
+  visibility: visible !important;
 }
